@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
-  <link rel="stylesheet" href="./styles.css?v=1.0.5" />
+  <link rel="stylesheet" href="./styles.css?v=1.0.6" />
 </head>
 <body>
   <div class="bg-dots" aria-hidden="true"></div>
@@ -223,11 +223,8 @@
     </header>
 
     <section class="setup-screen" data-setup-step="1">
-      <div class="setup-heading">
-        <p class="setup-eyebrow">第一次用 · 工具免费</p>
-        <h2 tabindex="-1">你好，我是张导写的使用工具！</h2>
-      </div>
-      <p>语音识别由第三方提供，有 10 次免费额度。</p>
+      <h2 tabindex="-1">你好，我是张导写的使用工具！</h2>
+      <p class="setup-copy"><strong>这个工具免费。</strong>语音识别由第三方提供，点下面的按钮，注册后就能领取免费额度。</p>
       <p class="setup-disclosure"><strong>我与这家公司没有任何合作关系！</strong></p>
       <div class="setup-actions">
         <a class="hw-btn setup-external" href="https://www.alapi.cn/api/109/introduction" target="_blank" rel="noopener noreferrer">免费领取Token <span aria-hidden="true">↗</span></a>
@@ -237,18 +234,21 @@
 
     <section class="setup-screen hidden" data-setup-step="2">
       <h2 tabindex="-1">接下来，复制你的 Token</h2>
-      <p>点下面的按钮，会直接打开 Token 管理页面。</p>
-      <p class="setup-instruction">点「创建token」，保持默认设置，点「确定」，再复制生成的那串字符。如果已经有 Token，直接复制就行。</p>
+      <p class="setup-copy">已有 Token，直接复制。</p>
+      <p class="setup-copy">没有就点<span class="setup-button-name">「创建token」</span>，保持默认设置，点<span class="setup-button-name">「确定」</span>后复制。</p>
       <div class="setup-actions">
         <a class="hw-btn setup-external" href="https://www.alapi.cn/dashboard/data/token" target="_blank" rel="noopener noreferrer">打开 Token 页面 <span aria-hidden="true">↗</span></a>
-        <button type="button" class="setup-next" data-setup-to="3">复制好了，下一步 <span aria-hidden="true">→</span></button>
-        <button type="button" class="setup-back" data-setup-to="1">上一步</button>
+        <div class="setup-secondary">
+          <button type="button" class="setup-back" data-setup-to="1">上一步</button>
+          <button type="button" class="setup-next" data-setup-to="3">复制好了，下一步 <span aria-hidden="true">→</span></button>
+        </div>
       </div>
     </section>
 
     <section class="setup-screen hidden" data-setup-step="3">
       <h2 tabindex="-1">粘贴到这里，就配好了</h2>
-      <p>把刚才复制的 Token 粘贴到下面。这个浏览器会记住，下次打开直接用。</p>
+      <p class="setup-copy">把复制好的 Token 粘贴到下面。</p>
+      <p class="setup-copy">这个浏览器会记住，下次打开直接用。</p>
       <form id="setupForm" class="setup-actions">
         <input id="setupTokenInput" class="field-input" type="password" placeholder="粘贴你的 Token" aria-label="粘贴你的 Token" autocomplete="off" spellcheck="false" required />
         <p id="setupSaveError" class="setup-save-error hidden" role="alert"></p>
@@ -264,7 +264,7 @@
       <div class="modal-head">
         <div>
           <h3 id="settingsModalTitle">接口与本地设置</h3>
-          <p class="modal-sub">Token 是你自己的使用凭证，在这台设备填一次即可。· v1.0.5</p>
+          <p class="modal-sub">Token 是你自己的使用凭证，在这台设备填一次即可。· v1.0.6</p>
         </div>
         <button type="button" id="closeSettingsBtn" class="close-btn" aria-label="关闭设置">✕</button>
       </div>
@@ -275,15 +275,13 @@
           <ol class="setup-steps">
             <li>
               <strong>领免费额度</strong>
-              <p>直接进入「短视频文案提取」，点「免费试用 10 次」。</p>
-              <a class="hw-btn hw-btn-sm setup-link" href="https://www.alapi.cn/api/109/introduction" target="_blank" rel="noopener noreferrer">打开免费领取页 ↗</a>
-              <p>没登录？选「快捷登录/注册」，填手机号和验证码。新手机号会自动注册，不用设置密码。登录后再点一次「免费试用」。</p>
-              <p class="setup-hint">看到「申请成功」就回到这里，不用测试 API，也不用买套餐。已领过可直接做下一步；试用次数以官网为准。</p>
+              <p>语音识别由第三方提供，注册后就能领取免费额度。</p>
+              <a class="hw-btn hw-btn-sm setup-link" href="https://www.alapi.cn/api/109/introduction" target="_blank" rel="noopener noreferrer">免费领取Token ↗</a>
             </li>
             <li>
               <strong>复制自己的 Token</strong>
               <a class="hw-btn hw-btn-sm setup-link" href="https://www.alapi.cn/dashboard/data/token" target="_blank" rel="noopener noreferrer">打开 Token 管理页 ↗</a>
-              <p>已有 Token 就直接复制；没有就点「创建token」→ 保持默认 →「确定」，再复制生成的那串字符。</p>
+              <p>已有 Token，直接复制。没有就点「创建token」，保持默认设置，点「确定」后复制。</p>
             </li>
           </ol>
         </details>
