@@ -19,6 +19,8 @@ import {
 } from './alapi.js?v=1.0.3';
 
 const $ = (id) => document.getElementById(id);
+const SETUP_STEP_KEY = 'zds_extract_setup_step_v1';
+const requestedTaskId = new URLSearchParams(window.location.search).get('task_id');
 
 const els = {
   brandHomeBtn: $('brandHomeBtn'),
@@ -33,7 +35,7 @@ const els = {
 
   platformStrip: $('platformStrip'),
   tokenAlertBanner: $('tokenAlertBanner'),
-  bannerOpenSettingsBtn: $('bannerOpenSettingsBtn'),
+  bannerOpenSetupBtn: $('bannerOpenSetupBtn'),
 
   linkInput: $('linkInput'),
   pasteBtn: $('pasteBtn'),
@@ -89,8 +91,16 @@ const els = {
   clearTokenBtn: $('clearTokenBtn'),
   saveSettingsBtn: $('saveSettingsBtn'),
 
+  setupDialog: $('setupDialog'),
+  setupCount: $('setupCount'),
+  setupForm: $('setupForm'),
+  setupTokenInput: $('setupTokenInput'),
+  setupSaveError: $('setupSaveError'),
+
   toast: $('toast'),
 };
+
+const setupScreens = [...els.setupDialog.querySelectorAll('[data-setup-step]')];
 
 let currentRecord = null;
 let activeAbortController = null;
@@ -141,6 +151,51 @@ function closeSettingsModal() {
   els.settingsModal.classList.add('hidden');
   els.tokenInput.type = 'password';
   els.toggleTokenVisBtn.textContent = '显示';
+}
+
+function showSetupStep(step) {
+  const screen = setupScreens[step - 1];
+  for (const candidate of setupScreens) {
+    candidate.classList.toggle('hidden', candidate !== screen);
+  }
+  els.setupDialog.dataset.step = String(step);
+  els.setupCount.textContent = `${step} / ${setupScreens.length}`;
+  if (!els.setupDialog.open) els.setupDialog.showModal();
+  screen.querySelector('h2').focus({ preventScroll: true });
+  els.setupDialog.scrollTop = 0;
+}
+
+function openSetupGuide() {
+  const saved = Number(localStorage.getItem(SETUP_STEP_KEY));
+  showSetupStep(setupScreens[saved - 1] ? saved : 1);
+}
+
+function showSetupSaveError(message) {
+  els.setupSaveError.textContent = message;
+  els.setupSaveError.classList.toggle('hidden', !message);
+}
+
+function saveSetupToken(event) {
+  event.preventDefault();
+  const token = els.setupTokenInput.value.trim();
+  if (!token || /\s/.test(token)) {
+    showSetupSaveError('请只粘贴复制的那串 Token。');
+    els.setupTokenInput.focus();
+    return;
+  }
+  try {
+    saveSettings({ token });
+  } catch {
+    showSetupSaveError('浏览器没能保存 Token。请允许网页保存本地数据后再试。');
+    return;
+  }
+  localStorage.removeItem(SETUP_STEP_KEY);
+  els.setupTokenInput.value = '';
+  showSetupSaveError('');
+  syncSettingsUI();
+  els.setupDialog.close();
+  showToast('已保存。贴一条视频链接，试试提取文案吧。');
+  if (requestedTaskId) handleFreeQueryTask(requestedTaskId);
 }
 
 function formatTimeAgo(ts) {
@@ -348,8 +403,7 @@ function openResultView(record) {
 async function handleExtract() {
   const settings = getSettings();
   if (!settings.token) {
-    showToast('请先在设置中填写 ALAPI Token');
-    openSettingsModal();
+    openSetupGuide();
     return;
   }
 
@@ -406,7 +460,7 @@ async function handleExtract() {
 async function handleFreeQueryTask(taskId) {
   const settings = getSettings();
   if (!settings.token) {
-    openSettingsModal();
+    openSetupGuide();
     return;
   }
   setRunningState(true);
@@ -481,12 +535,22 @@ function bindEvents() {
   });
 
   els.navSettingsBtn.addEventListener('click', openSettingsModal);
-  els.bannerOpenSettingsBtn.addEventListener('click', openSettingsModal);
+  els.bannerOpenSetupBtn.addEventListener('click', openSetupGuide);
   els.errorOpenSettingsBtn.addEventListener('click', () => openSettingsModal(true));
   els.closeSettingsBtn.addEventListener('click', closeSettingsModal);
   els.settingsModal.addEventListener('click', (e) => {
     if (e.target === els.settingsModal) closeSettingsModal();
   });
+
+  els.setupDialog.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-setup-to]');
+    if (!button) return;
+    const step = Number(button.dataset.setupTo);
+    localStorage.setItem(SETUP_STEP_KEY, String(step));
+    showSetupStep(step);
+  });
+  els.setupForm.addEventListener('submit', saveSetupToken);
+  els.setupTokenInput.addEventListener('input', () => showSetupSaveError(''));
 
   els.toggleTokenVisBtn.addEventListener('click', () => {
     const isHidden = els.tokenInput.type === 'password';
@@ -520,6 +584,7 @@ function bindEvents() {
     const apiBase = els.apiBaseInput.value.trim();
     const timeoutSec = Number(els.timeoutInput.value);
     saveSettings({ token, xhsResolverUrl, apiBase, timeoutSec });
+    if (token) localStorage.removeItem(SETUP_STEP_KEY);
     syncSettingsUI();
     closeSettingsModal();
     showToast(token ? '设置已保存到本机浏览器' : '已保存（当前 Token 为空）');
@@ -527,6 +592,7 @@ function bindEvents() {
 
   els.clearTokenBtn.addEventListener('click', () => {
     clearToken();
+    localStorage.removeItem(SETUP_STEP_KEY);
     syncSettingsUI();
     showToast('已清除本机保存的 Token');
   });
@@ -615,11 +681,10 @@ function init() {
   updateInputDetection();
   bindEvents();
 
-  // 支持通过 ?task_id=... 免费恢复查询任务
-  const params = new URLSearchParams(window.location.search);
-  const tid = params.get('task_id');
-  if (tid) {
-    handleFreeQueryTask(tid);
+  if (!getSettings().token) {
+    openSetupGuide();
+  } else if (requestedTaskId) {
+    handleFreeQueryTask(requestedTaskId);
   }
 }
 
