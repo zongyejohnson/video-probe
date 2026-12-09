@@ -985,11 +985,6 @@ body {
   gap: 7px;
 }
 
-.setup-screen .setup-return {
-  font-size: 13px;
-  line-height: 1.55;
-}
-
 .setup-external {
   position: relative;
   min-height: 43px;

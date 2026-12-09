@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
-  <link rel="stylesheet" href="./styles.css?v=1.0.4" />
+  <link rel="stylesheet" href="./styles.css?v=1.0.5" />
 </head>
 <body>
   <div class="bg-dots" aria-hidden="true"></div>
@@ -227,12 +227,10 @@
         <p class="setup-eyebrow">第一次用 · 工具免费</p>
         <h2 tabindex="-1">你好，我是张导写的使用工具！</h2>
       </div>
-      <p>但是语音识别由第三方提供，有10次免费使用机会，后续是否付费由你自己决定！</p>
+      <p>语音识别由第三方提供，有 10 次免费额度。</p>
       <p class="setup-disclosure"><strong>我与这家公司没有任何合作关系！</strong></p>
-      <p class="setup-instruction">先点下面的按钮，打开后点「免费试用」。用手机号和验证码登录，再点一次「免费试用」，看到“申请成功”就回来。</p>
       <div class="setup-actions">
-        <p id="trialReturnHint" class="setup-return">会另开一页。办完关掉新开的网页就能回来。找不到这页，就从原视频重新打开工具链接。</p>
-        <a class="hw-btn setup-external" href="https://www.alapi.cn/api/109/introduction" target="_blank" rel="noopener noreferrer" aria-describedby="trialReturnHint">去领免费试用 <span aria-hidden="true">↗</span></a>
+        <a class="hw-btn setup-external" href="https://www.alapi.cn/api/109/introduction" target="_blank" rel="noopener noreferrer">免费领取Token <span aria-hidden="true">↗</span></a>
         <button type="button" class="setup-next" data-setup-to="2">领取好了，下一步 <span aria-hidden="true">→</span></button>
       </div>
     </section>
@@ -242,8 +240,7 @@
       <p>点下面的按钮，会直接打开 Token 管理页面。</p>
       <p class="setup-instruction">点「创建token」，保持默认设置，点「确定」，再复制生成的那串字符。如果已经有 Token，直接复制就行。</p>
       <div class="setup-actions">
-        <p id="tokenReturnHint" class="setup-return">复制后关掉新开的网页，回这里粘贴。找不到这页，就从原视频重新打开工具链接。</p>
-        <a class="hw-btn setup-external" href="https://www.alapi.cn/dashboard/data/token" target="_blank" rel="noopener noreferrer" aria-describedby="tokenReturnHint">打开 Token 页面 <span aria-hidden="true">↗</span></a>
+        <a class="hw-btn setup-external" href="https://www.alapi.cn/dashboard/data/token" target="_blank" rel="noopener noreferrer">打开 Token 页面 <span aria-hidden="true">↗</span></a>
         <button type="button" class="setup-next" data-setup-to="3">复制好了，下一步 <span aria-hidden="true">→</span></button>
         <button type="button" class="setup-back" data-setup-to="1">上一步</button>
       </div>
@@ -267,7 +264,7 @@
       <div class="modal-head">
         <div>
           <h3 id="settingsModalTitle">接口与本地设置</h3>
-          <p class="modal-sub">Token 是你自己的使用凭证，在这台设备填一次即可。· v1.0.4</p>
+          <p class="modal-sub">Token 是你自己的使用凭证，在这台设备填一次即可。· v1.0.5</p>
         </div>
         <button type="button" id="closeSettingsBtn" class="close-btn" aria-label="关闭设置">✕</button>
       </div>
