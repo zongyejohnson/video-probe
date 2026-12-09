@@ -5,6 +5,7 @@
 """
 
 import argparse
+import getpass
 import json
 import os
 import re
@@ -18,19 +19,20 @@ from typing import Any, Dict, List, Optional, Tuple
 
 SUBMIT_URL = "https://v3.alapi.cn/api/videoasr/submit"
 QUERY_URL = "https://v3.alapi.cn/api/videoasr/query"
-DEFAULT_ENV_PATH = Path.home() / ".config" / "zds-extract" / ".env"
+DEFAULT_ENV_PATH = Path.home() / ".config" / "video-probe" / ".env"
+PREVIOUS_ENV_PATH = Path.home() / ".config" / "zds-extract" / ".env"
 LEGACY_ENV_PATH = Path.home() / ".config" / "video-copy" / ".env"
 
 URL_PATTERN = re.compile(r"https?://[^\s<>\"'（）()【】\[\]，。！？、]+")
 
 
 def load_token() -> str:
-    """优先从环境变量 ALAPI_TOKEN 读取，其次从 ~/.config/zds-extract/.env（兼容旧路径）读取。"""
+    """优先读取环境变量，其次读取 video-probe 配置，兼容旧版路径。"""
     token = os.environ.get("ALAPI_TOKEN", "").strip()
     if token:
         return token
 
-    for env_path in (DEFAULT_ENV_PATH, LEGACY_ENV_PATH):
+    for env_path in (DEFAULT_ENV_PATH, PREVIOUS_ENV_PATH, LEGACY_ENV_PATH):
         if env_path.exists():
             for raw_line in env_path.read_text(encoding="utf-8").splitlines():
                 line = raw_line.strip()
@@ -45,6 +47,37 @@ def load_token() -> str:
     raise RuntimeError(
         f"未找到 ALAPI_TOKEN。请先设置环境变量 ALAPI_TOKEN，或写入 {DEFAULT_ENV_PATH}（格式：ALAPI_TOKEN=你的token）。"
     )
+
+
+def configure_token() -> int:
+    """由用户在本机终端隐藏输入 Token，不回显、不提交提取任务。"""
+    if not sys.stdin.isatty():
+        print("请在本机终端运行此命令，以隐藏输入 Token。", file=sys.stderr)
+        return 1
+    try:
+        token = getpass.getpass("粘贴自己的 ALAPI Token（输入不会显示），然后按回车：").strip()
+    except (EOFError, KeyboardInterrupt):
+        print("\n已取消，原配置未改动。")
+        return 1
+    if not token or any(char.isspace() for char in token):
+        print("Token 不能为空或含空格换行，请只复制那串字符；原配置未改动。", file=sys.stderr)
+        return 1
+    DEFAULT_ENV_PATH.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    DEFAULT_ENV_PATH.parent.chmod(0o700)
+    # 保留同一配置文件中的其他设置，仅替换 ALAPI_TOKEN。
+    lines = DEFAULT_ENV_PATH.read_text(encoding="utf-8").splitlines() if DEFAULT_ENV_PATH.exists() else []
+    lines = [line for line in lines if line.split("=", 1)[0].strip() != "ALAPI_TOKEN"]
+    fd = os.open(str(DEFAULT_ENV_PATH), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as config:
+        if hasattr(os, "fchmod"):
+            os.fchmod(config.fileno(), 0o600)
+        else:
+            DEFAULT_ENV_PATH.chmod(0o600)
+        config.write("\n".join(lines + [f"ALAPI_TOKEN={token}"]) + "\n")
+    print("Token 已保存到本机。还未验证接口，请用你想提取的视频链接试一次。")
+    if os.environ.get("ALAPI_TOKEN", "").strip():
+        print("注意：当前终端另有 ALAPI_TOKEN 环境变量，运行时会优先使用它。")
+    return 0
 
 
 def detect_platform(url: str) -> str:
@@ -203,9 +236,17 @@ def explain_api_error(platform: str, res: Dict[str, Any]) -> str:
     msg = res.get("message") or res.get("msg") or "未知错误"
     hints = []
     if code == 10004:
-        hints.append("请登录 https://www.alapi.cn 在「短视频文案提取」页面点击申请接口。")
-    elif code in (10005, 10006, 402, 403):
-        hints.append("请检查 ALAPI 账户剩余次数或 Token 是否有效。")
+        hints.append("打开 https://www.alapi.cn/api/109/introduction 点「免费试用」；未登录时选「快捷登录/注册」，手机号验证码即可，登录后再点一次「免费试用」。")
+    elif code in (10001, 10002):
+        hints.append("请重新复制完整 Token。管理页：https://www.alapi.cn/dashboard/data/token")
+    elif code == 10005:
+        hints.append("接口额度不足，请查看试用状态或按需购买：https://www.alapi.cn/api/109/introduction")
+    elif code in (10006, 10007):
+        hints.append("请检查 Token 的 IP/来源白名单是否允许当前设备或网址：https://www.alapi.cn/dashboard/data/token")
+    elif code in (10008, 10009):
+        hints.append("请检查 Token 是否启用，并有短视频文案提取权限：https://www.alapi.cn/dashboard/data/token")
+    elif code in (402, 403):
+        hints.append("请检查 ALAPI 账号权限与剩余额度。")
     if platform == "微信视频号":
         hints.append("微信视频号如遇临时风控波动，可直接把视频转发给微信「腾讯元宝」免费提取文案作为兜底。")
     hint_text = " ".join(hints)
@@ -389,6 +430,7 @@ def query_existing(token: str, task_ids: List[str]) -> List[Dict[str, Any]]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="一键从视频链接/分享口令提取完整口播文案（ALAPI 云端直出）")
     parser.add_argument("inputs", nargs="*", help="视频链接或完整分享口令（可一次传多条）")
+    parser.add_argument("--configure", action="store_true", help="在本机终端隐藏输入并保存自己的 Token")
     parser.add_argument("--query", nargs="+", metavar="TASK_ID", help="免费查询已提交的 task_id")
     parser.add_argument("--dry-run", action="store_true", help="仅解析并清洗链接，不请求接口、不扣费")
     parser.add_argument("--timestamps", action="store_true", help="附加时间轴逐句稿")
@@ -396,6 +438,9 @@ def main() -> int:
     parser.add_argument("--save", metavar="PATH", help="将结果额外保存为指定文件")
     parser.add_argument("--timeout", type=int, default=180, help="轮询超时秒数（默认 180）")
     args = parser.parse_args()
+
+    if args.configure:
+        return configure_token()
 
     if not args.inputs and not args.query:
         parser.print_help()

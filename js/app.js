@@ -16,7 +16,7 @@ import {
   formatDuration,
   formatApiError,
   buildMarkdownExport,
-} from './alapi.js';
+} from './alapi.js?v=1.0.3';
 
 const $ = (id) => document.getElementById(id);
 
@@ -52,6 +52,8 @@ const els = {
 
   errorBox: $('errorBox'),
   errorText: $('errorText'),
+  errorSetupRow: $('errorSetupRow'),
+  errorOpenSettingsBtn: $('errorOpenSettingsBtn'),
   errorRecoveryRow: $('errorRecoveryRow'),
   retryQueryBtn: $('retryQueryBtn'),
 
@@ -77,6 +79,9 @@ const els = {
   settingsModal: $('settingsModal'),
   closeSettingsBtn: $('closeSettingsBtn'),
   tokenInput: $('tokenInput'),
+  tokenGuide: $('tokenGuide'),
+  tokenGuideSummary: $('tokenGuideSummary'),
+  pasteTokenBtn: $('pasteTokenBtn'),
   toggleTokenVisBtn: $('toggleTokenVisBtn'),
   xhsResolverInput: $('xhsResolverInput'),
   apiBaseInput: $('apiBaseInput'),
@@ -118,15 +123,18 @@ function syncSettingsUI() {
   els.tokenAlertBanner.classList.toggle('hidden', hasToken);
 
   els.tokenInput.value = settings.token;
+  els.tokenGuide.open = !hasToken;
   els.xhsResolverInput.value = settings.xhsResolverUrl;
   els.apiBaseInput.value = settings.apiBase;
   els.timeoutInput.value = String(settings.timeoutSec);
 }
 
-function openSettingsModal() {
+function openSettingsModal(showGuide = false) {
   syncSettingsUI();
+  if (showGuide === true) els.tokenGuide.open = true;
   els.settingsModal.classList.remove('hidden');
-  setTimeout(() => els.tokenInput.focus(), 50);
+  const focusTarget = els.tokenGuide.open ? els.tokenGuideSummary : els.tokenInput;
+  focusTarget.focus();
 }
 
 function closeSettingsModal() {
@@ -278,6 +286,7 @@ function showExtractError(message, taskId = '') {
   lastFailedTaskId = taskId;
   els.errorText.textContent = message;
   els.errorRecoveryRow.classList.toggle('hidden', !taskId);
+  els.errorSetupRow.classList.toggle('hidden', !/code=(1000[12456789]|402|403)\b/.test(message));
   els.errorBox.classList.remove('hidden');
 }
 
@@ -473,6 +482,7 @@ function bindEvents() {
 
   els.navSettingsBtn.addEventListener('click', openSettingsModal);
   els.bannerOpenSettingsBtn.addEventListener('click', openSettingsModal);
+  els.errorOpenSettingsBtn.addEventListener('click', () => openSettingsModal(true));
   els.closeSettingsBtn.addEventListener('click', closeSettingsModal);
   els.settingsModal.addEventListener('click', (e) => {
     if (e.target === els.settingsModal) closeSettingsModal();
@@ -484,8 +494,28 @@ function bindEvents() {
     els.toggleTokenVisBtn.textContent = isHidden ? '隐藏' : '显示';
   });
 
+  els.pasteTokenBtn.addEventListener('click', async () => {
+    try {
+      const text = (await navigator.clipboard.readText()).trim();
+      if (!text) {
+        showToast('剪贴板是空的，请先复制 Token');
+        return;
+      }
+      els.tokenInput.value = text;
+      showToast('已粘贴 Token，点保存即可');
+    } catch {
+      showToast('请长按输入框粘贴，电脑可按 Ctrl / ⌘ + V');
+    }
+    els.tokenInput.focus();
+  });
+
   els.saveSettingsBtn.addEventListener('click', () => {
     const token = els.tokenInput.value.trim();
+    if (!token && !getSettings().token) {
+      showToast('请先粘贴自己的 Token，再保存');
+      els.tokenInput.focus();
+      return;
+    }
     const xhsResolverUrl = els.xhsResolverInput.value.trim();
     const apiBase = els.apiBaseInput.value.trim();
     const timeoutSec = Number(els.timeoutInput.value);

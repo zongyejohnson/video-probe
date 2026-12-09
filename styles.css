@@ -895,6 +895,7 @@ body {
 
 .token-input-wrap .field-input {
   flex: 1;
+  min-width: 0;
 }
 
 .danger-text {
@@ -965,17 +966,40 @@ body {
   font-weight: 600;
 }
 
-.guide-steps {
-  margin: 10px 0 2px;
-  padding-left: 18px;
+.setup-steps {
+  margin: 14px 0 0;
+  padding-left: 22px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.7;
 }
 
-.guide-steps a {
-  color: var(--orange);
-  font-weight: 600;
+.setup-steps li + li {
+  margin-top: 16px;
+}
+
+.setup-steps strong {
+  color: var(--text);
+}
+
+.setup-steps p {
+  margin: 6px 0;
+}
+
+.setup-link {
+  display: flex;
+  width: fit-content;
+  margin: 8px 0;
+  text-decoration: none;
+}
+
+.setup-hint {
+  font-size: 12px;
+}
+
+.token-guide {
+  border-color: #f3b397;
+  background: #fffaf6;
 }
 
 .advanced-fields {

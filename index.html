@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
-  <link rel="stylesheet" href="./styles.css?v=1.0.2" />
+  <link rel="stylesheet" href="./styles.css?v=1.0.3" />
 </head>
 <body>
   <div class="bg-dots" aria-hidden="true"></div>
@@ -71,10 +71,10 @@
 
       <div id="tokenAlertBanner" class="alert-banner hidden">
         <div class="alert-banner-text">
-          <strong>首次使用请先填入 ALAPI Token</strong>
-          <span>密钥仅存在当前设备浏览器中，随时可在右上角「设置」修改。</span>
+          <strong>第一次用？先领 10 次免费额度</strong>
+          <span>手机号验证码即可开通，再把自己的 Token 填回来，只需配置一次。</span>
         </div>
-        <button type="button" id="bannerOpenSettingsBtn" class="hw-btn hw-btn-sm">去填写</button>
+        <button type="button" id="bannerOpenSettingsBtn" class="hw-btn hw-btn-sm">领取 / 填入 Token</button>
       </div>
 
       <div class="chassis-card input-card">
@@ -134,6 +134,9 @@
         <div id="errorBox" class="error-box hidden" role="alert">
           <div class="error-title">提取未完成</div>
           <p id="errorText" class="error-text"></p>
+          <div id="errorSetupRow" class="error-recovery hidden">
+            <button type="button" id="errorOpenSettingsBtn" class="hw-btn hw-btn-sm">打开领取指引 / 检查 Token</button>
+          </div>
           <div id="errorRecoveryRow" class="error-recovery hidden">
             <button type="button" id="retryQueryBtn" class="hw-btn hw-btn-sm">免费查询刚才的任务</button>
           </div>
@@ -213,14 +216,32 @@
       <div class="modal-head">
         <div>
           <h3 id="settingsModalTitle">接口与本地设置</h3>
-          <p class="modal-sub">密钥仅保存在您的设备浏览器中，随时可改可删。· v1.0.2</p>
+          <p class="modal-sub">Token 是你自己的使用凭证，在这台设备填一次即可。· v1.0.3</p>
         </div>
         <button type="button" id="closeSettingsBtn" class="close-btn" aria-label="关闭设置">✕</button>
       </div>
 
       <div class="modal-body">
+        <details id="tokenGuide" class="guide-details token-guide">
+          <summary id="tokenGuideSummary">没有 Token？跟着这两步领好，再填到下方</summary>
+          <ol class="setup-steps">
+            <li>
+              <strong>领免费额度</strong>
+              <p>直接进入「短视频文案提取」，点「免费试用 10 次」。</p>
+              <a class="hw-btn hw-btn-sm setup-link" href="https://www.alapi.cn/api/109/introduction" target="_blank" rel="noopener noreferrer">打开免费领取页 ↗</a>
+              <p>没登录？选「快捷登录/注册」，填手机号和验证码。新手机号会自动注册，不用设置密码。登录后再点一次「免费试用」。</p>
+              <p class="setup-hint">看到「申请成功」就回到这里，不用测试 API，也不用买套餐。已领过可直接做下一步；试用次数以官网为准。</p>
+            </li>
+            <li>
+              <strong>复制自己的 Token</strong>
+              <a class="hw-btn hw-btn-sm setup-link" href="https://www.alapi.cn/dashboard/data/token" target="_blank" rel="noopener noreferrer">打开 Token 管理页 ↗</a>
+              <p>已有 Token 就直接复制；没有就点「创建token」→ 保持默认 →「确定」，再复制生成的那串字符。</p>
+            </li>
+          </ol>
+        </details>
+
         <div class="field-group">
-          <label for="tokenInput" class="field-label">ALAPI Token</label>
+          <label for="tokenInput" class="field-label">最后，把 Token 粘贴到这里</label>
           <div class="token-input-wrap">
             <input
               type="password"
@@ -230,18 +251,11 @@
               autocomplete="off"
               spellcheck="false"
             />
+            <button type="button" id="pasteTokenBtn" class="chip-btn">粘贴</button>
             <button type="button" id="toggleTokenVisBtn" class="chip-btn" aria-label="显示或隐藏 Token">显示</button>
           </div>
+          <p class="muted-note">已有 Token 可直接填写；还没领试用额度，请先完成上面的第 1 步。</p>
         </div>
-
-        <details class="guide-details">
-          <summary>还没有 Token？3 步免费领测试额度（适合群友 / 新用户）</summary>
-          <ol class="guide-steps">
-            <li>打开 <a href="https://www.alapi.cn" target="_blank" rel="noopener noreferrer">alapi.cn</a> 注册并登录账号。</li>
-            <li>进入控制台搜索「<strong>短视频文案提取</strong>」，点击申请免费试用（送 10 次体验；后续 10 元可买 1,000 次）。</li>
-            <li>在「Token 管理」复制您的 Token 填回上方即可，费用由您自己的账号独立结算。</li>
-          </ol>
-        </details>
 
         <details class="guide-details">
           <summary>高级选项（接口地址 / 超时 / 后续 AI 扩展）</summary>
@@ -269,19 +283,19 @@
 
         <div class="privacy-pill">
           <span>🔒</span>
-          <span>零服务器中转：本网页不设后端数据库，您的 Token 与提取记录 100% 留在本机。</span>
+          <span>Token 保存在本机，提取时只发给你设置的接口服务（默认 ALAPI）；不分享给其他使用者。</span>
         </div>
       </div>
 
       <div class="modal-foot">
         <button type="button" id="clearTokenBtn" class="hw-btn danger-text">清除 Token</button>
-        <button type="button" id="saveSettingsBtn" class="btn-orange">保存设置</button>
+        <button type="button" id="saveSettingsBtn" class="btn-orange">保存，开始提取</button>
       </div>
     </div>
   </div>
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=1.0.2"></script>
+  <script type="module" src="./js/app.js?v=1.0.3"></script>
 </body>
 </html>

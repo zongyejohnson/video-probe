@@ -21,6 +21,8 @@
 
 ---
 
-- 在线演示版（需在右上角设置填入你自己的 ALAPI Token）：https://zongyejohnson.github.io/video-probe/
+- 在线版：https://zongyejohnson.github.io/video-probe/ （首次点「领取 / 填入 Token」，里面有直达入口）。
+- 免费开通：打开 [短视频文案提取领取页](https://www.alapi.cn/api/109/introduction)，点「免费试用」。没登录就选「快捷登录/注册」，用手机号验证码登录；新手机号会自动注册，不用设置密码。登录后再点一次「免费试用」，提示成功即可，不用测试 API 或买套餐。
+- 然后直接打开 [Token 管理页](https://www.alapi.cn/dashboard/data/token)，复制自己的 Token；没有就点「创建token」→ 保持默认 →「确定」。回视频探针粘贴保存即可。目前新账号可申请 10 次试用额度，具体以官网为准；每 10 分钟视频扣 1 次，不足 10 分钟按 1 次计算。
 - 手机端绕过小红书 250MB 原画母带限制：可将 [`serverless/tencent-scf-index.js`](./serverless/tencent-scf-index.js)（腾讯云 SCF 专用入口）或 [`serverless/xhs-sd-resolver.js`](./serverless/xhs-sd-resolver.js)（Cloudflare Worker / Vercel）部署到云函数并开启公网访问，然后在右上角「设置 → 高级选项 → 小红书标清解析地址」填入该接口地址即可（该接口仅读取分享页 HTML 提取标清直链，不接触 ALAPI Token）。
 - 开源协议：[MIT](./LICENSE) © 张导 (zongyejohnson)

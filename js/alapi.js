@@ -86,10 +86,22 @@ export function formatApiError(platformLabel, res) {
   const code = res?.code;
   const msg = res?.message || res?.msg || '未知错误';
   if (code === 10004) {
-    return `接口未申请（code=10004）：请去 alapi.cn 控制台「短视频文案提取」页面点击申请试用/开通。`;
+    return `还没领「短视频文案提取」的试用额度（code=10004）。打开下方领取指引，直达官网点「免费试用」，再回来提取。`;
   }
-  if (code === 10005 || code === 10006 || code === 402 || code === 403) {
-    return `Token 无效或额度不足（code=${code}）：请在右上角「设置」核对 Token，或去 alapi.cn 充值。`;
+  if (code === 10001 || code === 10002) {
+    return `Token 为空或不正确（code=${code}）。请在设置中重新粘贴从 Token 管理页复制的完整字符。`;
+  }
+  if (code === 10005) {
+    return `接口额度不足（code=10005）。请到领取页查看试用状态，已用完再按需购买套餐。`;
+  }
+  if (code === 10006 || code === 10007) {
+    return `Token 的 IP 或来源限制拦住了请求（code=${code}）。请到 Token 管理页检查是否允许当前设备或网址访问。`;
+  }
+  if (code === 10008 || code === 10009) {
+    return `Token 被禁用或没有本接口权限（code=${code}）。请到 Token 管理页检查是否启用，并允许调用「短视频文案提取」。`;
+  }
+  if (code === 402 || code === 403) {
+    return `${msg}（code=${code}）。请打开下方指引核对账号权限与额度。`;
   }
   if (platformLabel === '视频号') {
     return `${msg}（code=${code ?? '未知'}）。视频号如遇临时风控波动，可直接把视频转发给微信「腾讯元宝」免费提取文案。`;
