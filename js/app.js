@@ -2,11 +2,15 @@ import {
   getSettings,
   saveSettings,
   clearToken,
+  clearSnapanyKey,
   getHistory,
   addHistoryItem,
   deleteHistoryItem,
   clearHistory,
-} from './storage.js';
+  getUsageStats,
+  incrementSuccessCount,
+  markStarPrompted,
+} from './storage.js?v=2.0.0';
 import {
   parseShareInput,
   extractVideoCopy,
@@ -16,27 +20,90 @@ import {
   formatDuration,
   formatApiError,
   buildMarkdownExport,
-} from './alapi.js?v=1.0.3';
+} from './alapi.js?v=2.0.0';
+import {
+  isValidSnapanyKey,
+  looksLikeSnapanyKey,
+  extractVideoMedia,
+  sanitizeFilename,
+  triggerMediaDownload,
+} from './snapany.js?v=2.0.0';
 
 const $ = (id) => document.getElementById(id);
-const SETUP_STEP_KEY = 'zds_extract_setup_step_v1';
+const COPY_SETUP_STEP_KEY = 'zds_extract_setup_step_v1';
+const VIDEO_SETUP_STEP_KEY = 'jm_video_setup_step_v1';
 const requestedTaskId = new URLSearchParams(window.location.search).get('task_id');
 
 const els = {
   brandHomeBtn: $('brandHomeBtn'),
+  starCountBadge: $('starCountBadge'),
   navHistoryBtn: $('navHistoryBtn'),
   navSettingsBtn: $('navSettingsBtn'),
   historyCountBadge: $('historyCountBadge'),
   tokenDot: $('tokenDot'),
 
-  homeView: $('homeView'),
-  resultView: $('resultView'),
-  historyView: $('historyView'),
+  homeHubView: $('homeHubView'),
+  enterVideoBtn: $('enterVideoBtn'),
+  enterCopyBtn: $('enterCopyBtn'),
+  hubVideoStatus: $('hubVideoStatus'),
+  hubCopyStatus: $('hubCopyStatus'),
+  recentList: $('recentList'),
+  viewAllHistoryBtn: $('viewAllHistoryBtn'),
 
+  videoView: $('videoView'),
+  videoBackHubBtn: $('videoBackHubBtn'),
+  videoSwitchToCopyBtn: $('videoSwitchToCopyBtn'),
+  videoPlatformStrip: $('videoPlatformStrip'),
+  videoKeyBanner: $('videoKeyBanner'),
+  bannerOpenVideoSetupBtn: $('bannerOpenVideoSetupBtn'),
+  videoLinkInput: $('videoLinkInput'),
+  videoPasteBtn: $('videoPasteBtn'),
+  videoClearBtn: $('videoClearBtn'),
+  videoDetectedBar: $('videoDetectedBar'),
+  videoDetectedBadge: $('videoDetectedBadge'),
+  videoDetectedUrl: $('videoDetectedUrl'),
+  videoExtractBtn: $('videoExtractBtn'),
+  videoExtractBtnText: $('videoExtractBtnText'),
+  videoProgressBox: $('videoProgressBox'),
+  videoProgressStatus: $('videoProgressStatus'),
+  videoProgressElapsed: $('videoProgressElapsed'),
+  videoProgressMeta: $('videoProgressMeta'),
+  videoCancelBtn: $('videoCancelBtn'),
+  videoErrorBox: $('videoErrorBox'),
+  videoErrorText: $('videoErrorText'),
+  videoErrorSetupRow: $('videoErrorSetupRow'),
+  videoErrorOpenSettingsBtn: $('videoErrorOpenSettingsBtn'),
+  videoRecentList: $('videoRecentList'),
+  videoViewAllHistoryBtn: $('videoViewAllHistoryBtn'),
+  copyRecentList: $('copyRecentList'),
+  copyViewAllHistoryBtn: $('copyViewAllHistoryBtn'),
+
+  videoResultView: $('videoResultView'),
+  backToVideoBtn: $('backToVideoBtn'),
+  videoResultPlatformBadge: $('videoResultPlatformBadge'),
+  wechatBrowserTip: $('wechatBrowserTip'),
+  videoCoverWrap: $('videoCoverWrap'),
+  videoCoverImg: $('videoCoverImg'),
+  videoResultTitle: $('videoResultTitle'),
+  videoResultMeta: $('videoResultMeta'),
+  videoResultDesc: $('videoResultDesc'),
+  qualitySection: $('qualitySection'),
+  qualityOptions: $('qualityOptions'),
+  downloadVideoBtn: $('downloadVideoBtn'),
+  downloadVideoBtnText: $('downloadVideoBtnText'),
+  downloadCoverBtn: $('downloadCoverBtn'),
+  downloadAudioBtn: $('downloadAudioBtn'),
+  openDirectLinkBtn: $('openDirectLinkBtn'),
+  imageGallerySection: $('imageGallerySection'),
+  imageGalleryGrid: $('imageGalleryGrid'),
+  relayToCopyBtn: $('relayToCopyBtn'),
+
+  copyView: $('copyView'),
+  copyBackHubBtn: $('copyBackHubBtn'),
+  copySwitchToVideoBtn: $('copySwitchToVideoBtn'),
   platformStrip: $('platformStrip'),
   tokenAlertBanner: $('tokenAlertBanner'),
   bannerOpenSetupBtn: $('bannerOpenSetupBtn'),
-
   linkInput: $('linkInput'),
   pasteBtn: $('pasteBtn'),
   clearInputBtn: $('clearInputBtn'),
@@ -45,13 +112,11 @@ const els = {
   detectedUrl: $('detectedUrl'),
   extractBtn: $('extractBtn'),
   extractBtnText: $('extractBtnText'),
-
   progressBox: $('progressBox'),
   progressStatus: $('progressStatus'),
   progressElapsed: $('progressElapsed'),
   progressMeta: $('progressMeta'),
   cancelExtractBtn: $('cancelExtractBtn'),
-
   errorBox: $('errorBox'),
   errorText: $('errorText'),
   errorSetupRow: $('errorSetupRow'),
@@ -59,9 +124,7 @@ const els = {
   errorRecoveryRow: $('errorRecoveryRow'),
   retryQueryBtn: $('retryQueryBtn'),
 
-  recentList: $('recentList'),
-  viewAllHistoryBtn: $('viewAllHistoryBtn'),
-
+  resultView: $('resultView'),
   backToHomeBtn: $('backToHomeBtn'),
   resultPlatformBadge: $('resultPlatformBadge'),
   resultTitle: $('resultTitle'),
@@ -72,24 +135,19 @@ const els = {
   exportMdBtn: $('exportMdBtn'),
   plainContentPane: $('plainContentPane'),
   timelineContentPane: $('timelineContentPane'),
+  relayToVideoBtn: $('relayToVideoBtn'),
 
+  historyView: $('historyView'),
   historyBackBtn: $('historyBackBtn'),
   clearAllHistoryBtn: $('clearAllHistoryBtn'),
   historySearchInput: $('historySearchInput'),
   historyFullList: $('historyFullList'),
 
-  settingsModal: $('settingsModal'),
-  closeSettingsBtn: $('closeSettingsBtn'),
-  tokenInput: $('tokenInput'),
-  tokenGuide: $('tokenGuide'),
-  tokenGuideSummary: $('tokenGuideSummary'),
-  pasteTokenBtn: $('pasteTokenBtn'),
-  toggleTokenVisBtn: $('toggleTokenVisBtn'),
-  xhsResolverInput: $('xhsResolverInput'),
-  apiBaseInput: $('apiBaseInput'),
-  timeoutInput: $('timeoutInput'),
-  clearTokenBtn: $('clearTokenBtn'),
-  saveSettingsBtn: $('saveSettingsBtn'),
+  videoSetupDialog: $('videoSetupDialog'),
+  videoSetupCount: $('videoSetupCount'),
+  videoSetupForm: $('videoSetupForm'),
+  videoSetupInput: $('videoSetupInput'),
+  videoSetupError: $('videoSetupError'),
 
   setupDialog: $('setupDialog'),
   setupCount: $('setupCount'),
@@ -97,16 +155,49 @@ const els = {
   setupTokenInput: $('setupTokenInput'),
   setupSaveError: $('setupSaveError'),
 
+  starDialog: $('starDialog'),
+  starDialogGoBtn: $('starDialogGoBtn'),
+  starDialogDismissBtn: $('starDialogDismissBtn'),
+
+  settingsModal: $('settingsModal'),
+  closeSettingsBtn: $('closeSettingsBtn'),
+  cancelSettingsBtn: $('cancelSettingsBtn'),
+  snapanyCredBadge: $('snapanyCredBadge'),
+  alapiCredBadge: $('alapiCredBadge'),
+  snapanyGuide: $('snapanyGuide'),
+  snapanyKeyInput: $('snapanyKeyInput'),
+  pasteSnapanyBtn: $('pasteSnapanyBtn'),
+  toggleSnapanyVisBtn: $('toggleSnapanyVisBtn'),
+  clearSnapanyBtn: $('clearSnapanyBtn'),
+  tokenInput: $('tokenInput'),
+  tokenGuide: $('tokenGuide'),
+  tokenGuideSummary: $('tokenGuideSummary'),
+  pasteTokenBtn: $('pasteTokenBtn'),
+  toggleTokenVisBtn: $('toggleTokenVisBtn'),
+  clearTokenBtn: $('clearTokenBtn'),
+  snapanyProxyInput: $('snapanyProxyInput'),
+  xhsResolverInput: $('xhsResolverInput'),
+  apiBaseInput: $('apiBaseInput'),
+  timeoutInput: $('timeoutInput'),
+  saveSettingsBtn: $('saveSettingsBtn'),
+
   toast: $('toast'),
 };
 
-const setupScreens = [...els.setupDialog.querySelectorAll('[data-setup-step]')];
+const copySetupScreens = [...els.setupDialog.querySelectorAll('[data-setup-step]')];
+const videoSetupScreens = [...els.videoSetupDialog.querySelectorAll('[data-video-step]')];
 
-let currentRecord = null;
-let activeAbortController = null;
-let elapsedTimer = null;
+let currentCopyRecord = null;
+let currentVideoRecord = null;
+let selectedQualityIndex = 0;
+let activeCopyAbort = null;
+let activeVideoAbort = null;
+let copyElapsedTimer = null;
+let videoElapsedTimer = null;
 let lastFailedTaskId = '';
 let toastTimer = null;
+let pendingRelayAction = null; // 'video' | 'copy' | null
+let currentHistoryFilter = 'all';
 
 function showToast(msg) {
   els.toast.textContent = msg;
@@ -114,89 +205,226 @@ function showToast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     els.toast.classList.add('hidden');
-  }, 2400);
+  }, 2600);
 }
 
 function switchView(viewName) {
-  els.homeView.classList.toggle('hidden', viewName !== 'home');
-  els.resultView.classList.toggle('hidden', viewName !== 'result');
-  els.historyView.classList.toggle('hidden', viewName !== 'history');
+  const views = {
+    hub: els.homeHubView,
+    video: els.videoView,
+    videoResult: els.videoResultView,
+    copy: els.copyView,
+    copyResult: els.resultView,
+    history: els.historyView,
+  };
+  Object.entries(views).forEach(([k, el]) => {
+    el.classList.toggle('hidden', k !== viewName);
+  });
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function syncSettingsUI() {
-  const settings = getSettings();
-  const hasToken = Boolean(settings.token);
-
-  els.tokenDot.classList.toggle('dot-ok', hasToken);
-  els.tokenDot.classList.toggle('dot-warn', !hasToken);
-  els.tokenAlertBanner.classList.toggle('hidden', hasToken);
-
-  els.tokenInput.value = settings.token;
-  els.tokenGuide.open = !hasToken;
-  els.xhsResolverInput.value = settings.xhsResolverUrl;
-  els.apiBaseInput.value = settings.apiBase;
-  els.timeoutInput.value = String(settings.timeoutSec);
+function isWechatBrowser() {
+  return /MicroMessenger/i.test(navigator.userAgent || '');
 }
 
-function openSettingsModal(showGuide = false) {
+function syncSettingsUI() {
+  const s = getSettings();
+  const hasVideo = isValidSnapanyKey(s.snapanyKey);
+  const hasCopy = Boolean(s.token);
+  const anyReady = hasVideo || hasCopy;
+
+  els.tokenDot.classList.toggle('dot-ok', anyReady);
+  els.tokenDot.classList.toggle('dot-warn', !anyReady);
+
+  els.hubVideoStatus.textContent = hasVideo ? '已配置 · 点击使用' : '首次免费 50 次';
+  els.hubVideoStatus.classList.toggle('is-ready', hasVideo);
+
+  els.hubCopyStatus.textContent = hasCopy ? '已配置 · 点击使用' : '首次免费 10 次';
+  els.hubCopyStatus.classList.toggle('is-ready', hasCopy);
+
+  els.videoKeyBanner.classList.toggle('hidden', hasVideo);
+  els.tokenAlertBanner.classList.toggle('hidden', hasCopy);
+
+  els.snapanyCredBadge.textContent = hasVideo ? '已配置' : '未配置';
+  els.snapanyCredBadge.classList.toggle('is-ok', hasVideo);
+  els.alapiCredBadge.textContent = hasCopy ? '已配置' : '未配置';
+  els.alapiCredBadge.classList.toggle('is-ok', hasCopy);
+
+  els.snapanyKeyInput.value = s.snapanyKey;
+  els.tokenInput.value = s.token;
+  els.snapanyGuide.open = !hasVideo;
+  els.tokenGuide.open = !hasCopy;
+
+  els.snapanyProxyInput.value = s.customSnapanyProxyUrl || '';
+  els.xhsResolverInput.value = s.xhsResolverUrl;
+  els.apiBaseInput.value = s.apiBase;
+  els.timeoutInput.value = String(s.timeoutSec);
+}
+
+function openSettingsModal(focusWhich = '') {
   syncSettingsUI();
-  if (showGuide === true) els.tokenGuide.open = true;
+  if (focusWhich === 'video') els.snapanyGuide.open = true;
+  if (focusWhich === 'copy') els.tokenGuide.open = true;
   els.settingsModal.classList.remove('hidden');
-  const focusTarget = els.tokenGuide.open ? els.tokenGuideSummary : els.tokenInput;
-  focusTarget.focus();
+  if (focusWhich === 'video') els.snapanyKeyInput.focus();
+  else if (focusWhich === 'copy') els.tokenInput.focus();
 }
 
 function closeSettingsModal() {
   els.settingsModal.classList.add('hidden');
   els.tokenInput.type = 'password';
+  els.snapanyKeyInput.type = 'password';
   els.toggleTokenVisBtn.textContent = '显示';
+  els.toggleSnapanyVisBtn.textContent = '显示';
 }
 
-function showSetupStep(step) {
-  const screen = setupScreens[step - 1];
-  for (const candidate of setupScreens) {
-    candidate.classList.toggle('hidden', candidate !== screen);
+/* ==================== 两个互相独立的首次引导弹窗 ==================== */
+
+function showVideoSetupStep(step) {
+  const screen = videoSetupScreens[step - 1];
+  for (const cand of videoSetupScreens) {
+    cand.classList.toggle('hidden', cand !== screen);
+  }
+  els.videoSetupDialog.dataset.step = String(step);
+  els.videoSetupCount.textContent = `${step} / ${videoSetupScreens.length}`;
+  if (!els.videoSetupDialog.open) els.videoSetupDialog.showModal();
+  screen.querySelector('h2').focus({ preventScroll: true });
+  els.videoSetupDialog.scrollTop = 0;
+}
+
+function openVideoSetupGuide() {
+  const saved = Number(localStorage.getItem(VIDEO_SETUP_STEP_KEY));
+  showVideoSetupStep(videoSetupScreens[saved - 1] ? saved : 1);
+}
+
+function showCopySetupStep(step) {
+  const screen = copySetupScreens[step - 1];
+  for (const cand of copySetupScreens) {
+    cand.classList.toggle('hidden', cand !== screen);
   }
   els.setupDialog.dataset.step = String(step);
-  els.setupCount.textContent = `${step} / ${setupScreens.length}`;
+  els.setupCount.textContent = `${step} / ${copySetupScreens.length}`;
   if (!els.setupDialog.open) els.setupDialog.showModal();
   screen.querySelector('h2').focus({ preventScroll: true });
   els.setupDialog.scrollTop = 0;
 }
 
-function openSetupGuide() {
-  const saved = Number(localStorage.getItem(SETUP_STEP_KEY));
-  showSetupStep(setupScreens[saved - 1] ? saved : 1);
+function openCopySetupGuide() {
+  const saved = Number(localStorage.getItem(COPY_SETUP_STEP_KEY));
+  showCopySetupStep(copySetupScreens[saved - 1] ? saved : 1);
 }
 
-function showSetupSaveError(message) {
-  els.setupSaveError.textContent = message;
-  els.setupSaveError.classList.toggle('hidden', !message);
+function enterVideoChannel(prefillUrl = '') {
+  if (prefillUrl) {
+    els.videoLinkInput.value = prefillUrl;
+    updateVideoDetection();
+  }
+  switchView('video');
+  if (!isValidSnapanyKey(getSettings().snapanyKey)) {
+    openVideoSetupGuide();
+  } else if (prefillUrl) {
+    handleVideoExtract();
+  }
 }
 
-function saveSetupToken(event) {
+function enterCopyChannel(prefillUrl = '') {
+  if (prefillUrl) {
+    els.linkInput.value = prefillUrl;
+    updateCopyDetection();
+  }
+  switchView('copy');
+  if (!getSettings().token) {
+    openCopySetupGuide();
+  } else if (prefillUrl) {
+    handleCopyExtract();
+  }
+}
+
+function saveVideoSetupKey(event) {
+  event.preventDefault();
+  const key = els.videoSetupInput.value.trim();
+  if (!key || /\s/.test(key)) {
+    els.videoSetupError.textContent = '请粘贴完整的 Key，不要带空格或换行。';
+    els.videoSetupError.classList.remove('hidden');
+    return;
+  }
+  if (!isValidSnapanyKey(key)) {
+    els.videoSetupError.textContent = '这个格式不对哦，下载视频 Key 必须以 sk_snapany_ 开头（别把文案 Token 粘错啦）。';
+    els.videoSetupError.classList.remove('hidden');
+    return;
+  }
+  saveSettings({ snapanyKey: key });
+  localStorage.removeItem(VIDEO_SETUP_STEP_KEY);
+  els.videoSetupInput.value = '';
+  els.videoSetupError.classList.add('hidden');
+  syncSettingsUI();
+  els.videoSetupDialog.close();
+  showToast('下载视频 Key 已保存，可以开始解析了。');
+  if (pendingRelayAction === 'video' && els.videoLinkInput.value.trim()) {
+    pendingRelayAction = null;
+    handleVideoExtract();
+  } else {
+    pendingRelayAction = null;
+  }
+}
+
+function saveCopySetupToken(event) {
   event.preventDefault();
   const token = els.setupTokenInput.value.trim();
   if (!token || /\s/.test(token)) {
-    showSetupSaveError('请只粘贴复制的那串 Token。');
-    els.setupTokenInput.focus();
+    els.setupSaveError.textContent = '请只粘贴复制的那串 ALAPI Token。';
+    els.setupSaveError.classList.remove('hidden');
     return;
   }
-  try {
-    saveSettings({ token });
-  } catch {
-    showSetupSaveError('浏览器没能保存 Token。请允许网页保存本地数据后再试。');
+  if (looksLikeSnapanyKey(token)) {
+    els.setupSaveError.textContent = '这是「下载视频」的 SnapAny Key，提取文案请填 ALAPI Token 哦。';
+    els.setupSaveError.classList.remove('hidden');
     return;
   }
-  localStorage.removeItem(SETUP_STEP_KEY);
+  saveSettings({ token });
+  localStorage.removeItem(COPY_SETUP_STEP_KEY);
   els.setupTokenInput.value = '';
-  showSetupSaveError('');
+  els.setupSaveError.classList.add('hidden');
   syncSettingsUI();
   els.setupDialog.close();
-  showToast('已保存。贴一条视频链接，试试提取文案吧。');
-  if (requestedTaskId) handleFreeQueryTask(requestedTaskId);
+  showToast('文案 Token 已保存，可以开始提取了。');
+  if (requestedTaskId) {
+    handleFreeQueryTask(requestedTaskId);
+  } else if (pendingRelayAction === 'copy' && els.linkInput.value.trim()) {
+    pendingRelayAction = null;
+    handleCopyExtract();
+  } else {
+    pendingRelayAction = null;
+  }
 }
+
+/* ==================== 累计成功 3 次礼貌要星 ==================== */
+
+function recordSuccessAndMaybePromptStar() {
+  const stats = incrementSuccessCount();
+  if (!stats.starPrompted && stats.successCount >= 3) {
+    markStarPrompted();
+    if (!els.starDialog.open) {
+      els.starDialog.showModal();
+    }
+  }
+}
+
+async function fetchRepoStarCount() {
+  try {
+    const resp = await fetch('https://api.github.com/repos/zongyejohnson/video-probe');
+    if (!resp.ok) return;
+    const data = await resp.json();
+    if (Number.isFinite(Number(data?.stargazers_count))) {
+      els.starCountBadge.textContent = String(data.stargazers_count);
+      els.starCountBadge.classList.remove('hidden');
+    }
+  } catch {
+    // 静默忽略网络错误
+  }
+}
+
+/* ==================== 历史记录渲染 ==================== */
 
 function formatTimeAgo(ts) {
   if (!ts) return '';
@@ -219,14 +447,25 @@ function createHistoryCard(item, { allowDelete = false } = {}) {
   const meta = document.createElement('div');
   meta.className = 'history-item-meta';
 
+  const kindPill = document.createElement('span');
+  kindPill.className = `kind-pill ${item.kind === 'video' ? 'kind-video' : 'kind-copy'}`;
+  kindPill.textContent = item.kind === 'video' ? '视频' : '文案';
+
   const badge = document.createElement('span');
   badge.className = `plat-badge ${item.badgeClass || ''}`;
   badge.textContent = item.platformLabel || '视频';
 
   const info = document.createElement('span');
-  info.textContent = `${formatDuration(item.duration)} · ${(item.text || '').length} 字 · ${formatTimeAgo(item.createdAt)}`;
+  if (item.kind === 'video') {
+    const qCount = Array.isArray(item.videos) ? item.videos.length : 0;
+    const imgCount = Array.isArray(item.images) ? item.images.length : 0;
+    const tag = qCount > 0 ? `${qCount} 档画质` : `${imgCount} 张图`;
+    info.textContent = `${tag} · ${formatTimeAgo(item.createdAt)}`;
+  } else {
+    info.textContent = `${formatDuration(item.duration)} · ${(item.text || '').length} 字 · ${formatTimeAgo(item.createdAt)}`;
+  }
 
-  meta.append(badge, info);
+  meta.append(kindPill, badge, info);
   main.append(title, meta);
   card.append(main);
 
@@ -245,7 +484,11 @@ function createHistoryCard(item, { allowDelete = false } = {}) {
   }
 
   card.addEventListener('click', () => {
-    openResultView(item);
+    if (item.kind === 'video') {
+      openVideoResultView(item);
+    } else {
+      openCopyResultView(item);
+    }
   });
 
   return card;
@@ -260,12 +503,11 @@ function renderHistory() {
     els.historyCountBadge.classList.add('hidden');
   }
 
-  // 首页最近 3 条
   els.recentList.innerHTML = '';
   if (list.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'empty-hint';
-    empty.textContent = '暂无记录。提取成功后的文案会自动保存在您的当前设备中。';
+    empty.textContent = '暂无记录。下载或提取成功后的记录会自动保存在你当前设备里。';
     els.recentList.append(empty);
   } else {
     list.slice(0, 3).forEach((item) => {
@@ -273,22 +515,40 @@ function renderHistory() {
     });
   }
 
-  // 全部历史列表（支持搜索）
+  const renderChannelRecent = (container, kind, emptyText) => {
+    if (!container) return;
+    container.innerHTML = '';
+    const sub = list.filter((it) => it.kind === kind).slice(0, 5);
+    if (sub.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-hint';
+      empty.textContent = emptyText;
+      container.append(empty);
+    } else {
+      sub.forEach((item) => {
+        container.append(createHistoryCard(item));
+      });
+    }
+  };
+  renderChannelRecent(els.videoRecentList, 'video', '暂无视频下载记录，解析成功后会自动保存在当前设备。');
+  renderChannelRecent(els.copyRecentList, 'copy', '暂无文案提取记录，提取成功后会自动保存在当前设备。');
+
   const kw = (els.historySearchInput.value || '').trim().toLowerCase();
-  const filtered = kw
-    ? list.filter(
-        (it) =>
-          (it.title || '').toLowerCase().includes(kw) ||
-          (it.text || '').toLowerCase().includes(kw) ||
-          (it.platformLabel || '').toLowerCase().includes(kw)
-      )
-    : list;
+  const filtered = list.filter((it) => {
+    if (currentHistoryFilter !== 'all' && it.kind !== currentHistoryFilter) return false;
+    if (!kw) return true;
+    return (
+      (it.title || '').toLowerCase().includes(kw) ||
+      (it.text || '').toLowerCase().includes(kw) ||
+      (it.platformLabel || '').toLowerCase().includes(kw)
+    );
+  });
 
   els.historyFullList.innerHTML = '';
   if (filtered.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'empty-hint';
-    empty.textContent = kw ? '没有匹配的本地记录' : '本地暂无任何历史记录';
+    empty.textContent = kw ? '没有匹配的本地记录' : '当前筛选下暂无记录';
     els.historyFullList.append(empty);
   } else {
     filtered.forEach((item) => {
@@ -297,47 +557,228 @@ function renderHistory() {
   }
 }
 
-function updateInputDetection() {
-  const raw = els.linkInput.value;
-  const parsed = parseShareInput(raw);
+/* ==================== 下载视频逻辑 ==================== */
 
-  const pills = els.platformStrip.querySelectorAll('.plat-key');
-  pills.forEach((p) => p.classList.remove('active'));
+function updateVideoDetection() {
+  const parsed = parseShareInput(els.videoLinkInput.value);
+  els.videoPlatformStrip.querySelectorAll('.plat-key').forEach((p) => p.classList.remove('active'));
+  if (!parsed) {
+    els.videoDetectedBar.classList.add('hidden');
+    return;
+  }
+  const pill = els.videoPlatformStrip.querySelector(`[data-platform="${parsed.platform.id}"]`);
+  if (pill) pill.classList.add('active');
+  els.videoDetectedBadge.className = `plat-badge ${parsed.platform.badgeClass}`;
+  els.videoDetectedBadge.textContent = parsed.platform.label;
+  els.videoDetectedUrl.textContent = parsed.url;
+  els.videoDetectedBar.classList.remove('hidden');
+}
 
+function setVideoRunning(isRunning) {
+  els.videoExtractBtn.disabled = isRunning;
+  els.videoExtractBtnText.textContent = isRunning ? '正在解析中…' : '解析视频';
+  els.videoProgressBox.classList.toggle('hidden', !isRunning);
+  if (isRunning) {
+    els.videoErrorBox.classList.add('hidden');
+    const started = Date.now();
+    els.videoProgressElapsed.textContent = '0s';
+    clearInterval(videoElapsedTimer);
+    videoElapsedTimer = setInterval(() => {
+      els.videoProgressElapsed.textContent = `${Math.floor((Date.now() - started) / 1000)}s`;
+    }, 500);
+  } else {
+    clearInterval(videoElapsedTimer);
+  }
+}
+
+function updateSelectedVideoButton() {
+  const videos = currentVideoRecord?.videos || [];
+  if (videos.length === 0) {
+    els.downloadVideoBtn.classList.add('hidden');
+    els.openDirectLinkBtn.classList.add('hidden');
+    return;
+  }
+  const chosen = videos[selectedQualityIndex] || videos[0];
+  els.downloadVideoBtn.classList.remove('hidden');
+  els.downloadVideoBtnText.textContent = `一键下载视频（${chosen.label}）`;
+  els.openDirectLinkBtn.href = chosen.url;
+  els.openDirectLinkBtn.classList.remove('hidden');
+}
+
+function openVideoResultView(record) {
+  currentVideoRecord = record;
+  selectedQualityIndex = 0;
+
+  els.wechatBrowserTip.classList.toggle('hidden', !isWechatBrowser());
+  els.videoResultPlatformBadge.className = `plat-badge ${record.badgeClass || ''}`;
+  els.videoResultPlatformBadge.textContent = record.platformLabel || '视频';
+  els.videoResultTitle.textContent = record.title || '（无标题）';
+
+  const metaParts = [];
+  if (record.author) metaParts.push(`作者：${record.author}`);
+  if (record.duration) metaParts.push(`时长 ${formatDuration(record.duration)}`);
+  if (record.videos?.length) metaParts.push(`${record.videos.length} 档画质`);
+  if (record.images?.length) metaParts.push(`${record.images.length} 张无水印图`);
+  els.videoResultMeta.textContent = metaParts.join(' · ') || '解析成功';
+
+  if (record.text && record.text !== record.title) {
+    els.videoResultDesc.textContent = record.text;
+    els.videoResultDesc.classList.remove('hidden');
+  } else {
+    els.videoResultDesc.classList.add('hidden');
+  }
+
+  if (record.cover) {
+    els.videoCoverImg.src = record.cover;
+    els.videoCoverWrap.classList.remove('hidden');
+    els.downloadCoverBtn.classList.remove('hidden');
+  } else {
+    els.videoCoverWrap.classList.add('hidden');
+    els.downloadCoverBtn.classList.add('hidden');
+  }
+
+  // 清晰度选项
+  els.qualityOptions.innerHTML = '';
+  const videos = Array.isArray(record.videos) ? record.videos : [];
+  if (videos.length > 0) {
+    els.qualitySection.classList.remove('hidden');
+    videos.forEach((v, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `quality-btn${idx === 0 ? ' active' : ''}`;
+      btn.textContent = v.label;
+      btn.addEventListener('click', () => {
+        selectedQualityIndex = idx;
+        els.qualityOptions.querySelectorAll('.quality-btn').forEach((b, i) => {
+          b.classList.toggle('active', i === idx);
+        });
+        updateSelectedVideoButton();
+      });
+      els.qualityOptions.append(btn);
+    });
+  } else {
+    els.qualitySection.classList.add('hidden');
+  }
+
+  updateSelectedVideoButton();
+
+  // 纯音频按钮（如抖音 MP3）
+  els.downloadAudioBtn.classList.toggle('hidden', !(record.audios && record.audios.length > 0));
+
+  // 图集无水印原图
+  els.imageGalleryGrid.innerHTML = '';
+  if (record.images && record.images.length > 0) {
+    els.imageGallerySection.classList.remove('hidden');
+    record.images.forEach((img, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'gallery-thumb-btn';
+      btn.title = `下载第 ${idx + 1} 张原图`;
+
+      const imageEl = document.createElement('img');
+      imageEl.src = img.previewUrl || img.url;
+      imageEl.alt = `原图 ${idx + 1}`;
+      imageEl.referrerPolicy = 'no-referrer';
+
+      const tag = document.createElement('span');
+      tag.className = 'gallery-thumb-tag';
+      tag.textContent = `保存 #${idx + 1}`;
+
+      btn.append(imageEl, tag);
+      btn.addEventListener('click', async () => {
+        showToast(`正在保存第 ${idx + 1} 张原图…`);
+        await triggerMediaDownload({
+          url: img.url,
+          filename: sanitizeFilename(`${record.title}_${idx + 1}`, 'jpg'),
+        });
+      });
+      els.imageGalleryGrid.append(btn);
+    });
+  } else {
+    els.imageGallerySection.classList.add('hidden');
+  }
+
+  switchView('videoResult');
+}
+
+async function handleVideoExtract() {
+  const settings = getSettings();
+  if (!isValidSnapanyKey(settings.snapanyKey)) {
+    openVideoSetupGuide();
+    return;
+  }
+
+  const rawInput = els.videoLinkInput.value.trim();
+  if (!rawInput) {
+    showToast('请先粘贴视频链接或分享口令');
+    els.videoLinkInput.focus();
+    return;
+  }
+
+  activeVideoAbort = new AbortController();
+  setVideoRunning(true);
+  els.videoProgressStatus.textContent = '正在请求云端解析无水印地址…';
+  els.videoProgressMeta.textContent = '';
+
+  try {
+    const record = await extractVideoMedia({
+      apiKey: settings.snapanyKey,
+      rawInput,
+      proxyUrl: settings.snapanyProxyUrl,
+      signal: activeVideoAbort.signal,
+    });
+    addHistoryItem(record);
+    renderHistory();
+    setVideoRunning(false);
+    openVideoResultView(record);
+    showToast('解析成功，选好画质就能直接下载');
+    recordSuccessAndMaybePromptStar();
+  } catch (err) {
+    setVideoRunning(false);
+    const msg = err?.message || '解析失败，请稍后重试';
+    els.videoErrorText.textContent = msg;
+    els.videoErrorSetupRow.classList.toggle('hidden', !/Key|sk_snapany_|积分|额度/.test(msg));
+    els.videoErrorBox.classList.remove('hidden');
+  } finally {
+    activeVideoAbort = null;
+  }
+}
+
+/* ==================== 提取文案逻辑 ==================== */
+
+function updateCopyDetection() {
+  const parsed = parseShareInput(els.linkInput.value);
+  els.platformStrip.querySelectorAll('.plat-key').forEach((p) => p.classList.remove('active'));
   if (!parsed) {
     els.detectedBar.classList.add('hidden');
     return;
   }
-
   const activePill = els.platformStrip.querySelector(`[data-platform="${parsed.platform.id}"]`);
   if (activePill) activePill.classList.add('active');
-
   els.detectedBadge.className = `plat-badge ${parsed.platform.badgeClass}`;
   els.detectedBadge.textContent = parsed.platform.label;
   els.detectedUrl.textContent = parsed.url;
   els.detectedBar.classList.remove('hidden');
 }
 
-function setRunningState(isRunning) {
+function setCopyRunning(isRunning) {
   els.extractBtn.disabled = isRunning;
   els.extractBtnText.textContent = isRunning ? '正在解码中…' : '启动提取';
   els.progressBox.classList.toggle('hidden', !isRunning);
-
   if (isRunning) {
     els.errorBox.classList.add('hidden');
     const started = Date.now();
     els.progressElapsed.textContent = '0s';
-    clearInterval(elapsedTimer);
-    elapsedTimer = setInterval(() => {
-      const sec = Math.floor((Date.now() - started) / 1000);
-      els.progressElapsed.textContent = `${sec}s`;
+    clearInterval(copyElapsedTimer);
+    copyElapsedTimer = setInterval(() => {
+      els.progressElapsed.textContent = `${Math.floor((Date.now() - started) / 1000)}s`;
     }, 500);
   } else {
-    clearInterval(elapsedTimer);
+    clearInterval(copyElapsedTimer);
   }
 }
 
-function showExtractError(message, taskId = '') {
+function showCopyError(message, taskId = '') {
   lastFailedTaskId = taskId;
   els.errorText.textContent = message;
   els.errorRecoveryRow.classList.toggle('hidden', !taskId);
@@ -345,8 +786,8 @@ function showExtractError(message, taskId = '') {
   els.errorBox.classList.remove('hidden');
 }
 
-function openResultView(record) {
-  currentRecord = record;
+function openCopyResultView(record) {
+  currentCopyRecord = record;
 
   els.resultPlatformBadge.className = `plat-badge ${record.badgeClass || ''}`;
   els.resultPlatformBadge.textContent = record.platformLabel || '视频';
@@ -378,32 +819,27 @@ function openResultView(record) {
     sentences.forEach((seg) => {
       const row = document.createElement('div');
       row.className = 'timeline-row';
-
       const ts = document.createElement('span');
       ts.className = 'timeline-ts mono';
       ts.textContent = `${seg.begin_time || ''} - ${seg.end_time || ''}`;
-
       const txt = document.createElement('span');
       txt.textContent = (seg.text || '').trim();
-
       row.append(ts, txt);
       els.timelineContentPane.append(row);
     });
   }
 
-  // 默认展示纯文本视图
   els.tabPlainBtn.classList.add('active');
   els.tabTimelineBtn.classList.remove('active');
   els.plainContentPane.classList.remove('hidden');
   els.timelineContentPane.classList.add('hidden');
-
-  switchView('result');
+  switchView('copyResult');
 }
 
-async function handleExtract() {
+async function handleCopyExtract() {
   const settings = getSettings();
   if (!settings.token) {
-    openSetupGuide();
+    openCopySetupGuide();
     return;
   }
 
@@ -414,14 +850,13 @@ async function handleExtract() {
     return;
   }
 
-  activeAbortController = new AbortController();
+  activeCopyAbort = new AbortController();
   lastFailedTaskId = '';
-  setRunningState(true);
+  setCopyRunning(true);
   els.progressStatus.textContent = '正在提交解析任务…';
   els.progressMeta.textContent = '';
 
   let latestTaskId = '';
-
   try {
     const record = await extractVideoCopy({
       token: settings.token,
@@ -429,7 +864,7 @@ async function handleExtract() {
       apiBase: settings.apiBase,
       xhsResolverUrl: settings.xhsResolverUrl,
       timeoutSec: settings.timeoutSec,
-      signal: activeAbortController.signal,
+      signal: activeCopyAbort.signal,
       onProgress: (info) => {
         if (info.taskId) latestTaskId = info.taskId;
         els.progressStatus.textContent = info.message;
@@ -439,31 +874,33 @@ async function handleExtract() {
         els.progressMeta.textContent = metaBits.join(' · ');
       },
     });
-
+    record.kind = 'copy';
     addHistoryItem(record);
     renderHistory();
-    setRunningState(false);
-    openResultView(record);
-    showToast('解码完成，已自动保存到本地历史');
+    setCopyRunning(false);
+    openCopyResultView(record);
+    showToast('提取完成，已自动保存到本地历史');
+    recordSuccessAndMaybePromptStar();
   } catch (err) {
-    setRunningState(false);
+    setCopyRunning(false);
     const matchTid = (err.message || '').match(/task_[a-zA-Z0-9]+/);
-    showExtractError(
+    showCopyError(
       err.message || '提取失败，请稍后重试',
       err?.terminal ? '' : (matchTid ? matchTid[0] : latestTaskId)
     );
   } finally {
-    activeAbortController = null;
+    activeCopyAbort = null;
   }
 }
 
 async function handleFreeQueryTask(taskId) {
   const settings = getSettings();
   if (!settings.token) {
-    openSetupGuide();
+    openCopySetupGuide();
     return;
   }
-  setRunningState(true);
+  switchView('copy');
+  setCopyRunning(true);
   els.progressStatus.textContent = '正在免费查询云端任务结果…';
   els.progressMeta.textContent = taskId;
 
@@ -478,9 +915,8 @@ async function handleFreeQueryTask(taskId) {
     }
     const st = res.data.status;
     if (st === 'failed' || st === 'error') {
-      const detail = res.data.error || res.message || '云端处理失败';
-      setRunningState(false);
-      showExtractError(`云端转写失败：${detail}`, '');
+      setCopyRunning(false);
+      showCopyError(`云端转写失败：${res.data.error || res.message || '云端处理失败'}`, '');
       return;
     }
     if (st !== 'success') {
@@ -494,14 +930,15 @@ async function handleFreeQueryTask(taskId) {
       credits: null,
       data: res.data,
     });
+    record.kind = 'copy';
     addHistoryItem(record);
     renderHistory();
-    setRunningState(false);
-    openResultView(record);
+    setCopyRunning(false);
+    openCopyResultView(record);
     showToast('查询成功');
   } catch (err) {
-    setRunningState(false);
-    showExtractError(err.message, taskId);
+    setCopyRunning(false);
+    showCopyError(err.message, taskId);
   }
 }
 
@@ -521,170 +958,323 @@ async function copyText(text, successMsg) {
 }
 
 function bindEvents() {
-  els.brandHomeBtn.addEventListener('click', () => switchView('home'));
-  els.backToHomeBtn.addEventListener('click', () => switchView('home'));
-  els.historyBackBtn.addEventListener('click', () => switchView('home'));
+  // 导航与双入口
+  els.brandHomeBtn.addEventListener('click', () => switchView('hub'));
+  els.videoBackHubBtn.addEventListener('click', () => switchView('hub'));
+  els.copyBackHubBtn.addEventListener('click', () => switchView('hub'));
+  els.historyBackBtn.addEventListener('click', () => switchView('hub'));
 
-  els.navHistoryBtn.addEventListener('click', () => {
+  els.enterVideoBtn.addEventListener('click', () => enterVideoChannel());
+  els.enterCopyBtn.addEventListener('click', () => enterCopyChannel());
+  els.videoSwitchToCopyBtn.addEventListener('click', () => enterCopyChannel(els.videoLinkInput.value.trim()));
+  els.copySwitchToVideoBtn.addEventListener('click', () => enterVideoChannel(els.linkInput.value.trim()));
+
+  els.backToVideoBtn.addEventListener('click', () => switchView('video'));
+  els.backToHomeBtn.addEventListener('click', () => switchView('copy'));
+
+  // 明显双向接力
+  els.relayToCopyBtn.addEventListener('click', () => {
+    const url = currentVideoRecord?.sourceUrl || els.videoLinkInput.value.trim();
+    pendingRelayAction = 'copy';
+    enterCopyChannel(url);
+  });
+  els.relayToVideoBtn.addEventListener('click', () => {
+    const url = currentCopyRecord?.sourceUrl || els.linkInput.value.trim();
+    pendingRelayAction = 'video';
+    enterVideoChannel(url);
+  });
+
+  // 历史记录
+  const openHistoryWithFilter = (filter = 'all') => {
+    currentHistoryFilter = filter;
+    document.querySelectorAll('[data-history-filter]').forEach((b) => {
+      const active = (b.dataset.historyFilter || 'all') === currentHistoryFilter;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', String(active));
+    });
     renderHistory();
     switchView('history');
-  });
-  els.viewAllHistoryBtn.addEventListener('click', () => {
-    renderHistory();
-    switchView('history');
-  });
+  };
+  els.navHistoryBtn.addEventListener('click', () => openHistoryWithFilter('all'));
+  els.viewAllHistoryBtn.addEventListener('click', () => openHistoryWithFilter('all'));
+  els.videoViewAllHistoryBtn.addEventListener('click', () => openHistoryWithFilter('video'));
+  els.copyViewAllHistoryBtn.addEventListener('click', () => openHistoryWithFilter('copy'));
 
-  els.navSettingsBtn.addEventListener('click', openSettingsModal);
-  els.bannerOpenSetupBtn.addEventListener('click', openSetupGuide);
-  els.errorOpenSettingsBtn.addEventListener('click', () => openSettingsModal(true));
-  els.closeSettingsBtn.addEventListener('click', closeSettingsModal);
-  els.settingsModal.addEventListener('click', (e) => {
-    if (e.target === els.settingsModal) closeSettingsModal();
-  });
-
-  els.setupDialog.addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-setup-to]');
-    if (!button) return;
-    const step = Number(button.dataset.setupTo);
-    localStorage.setItem(SETUP_STEP_KEY, String(step));
-    showSetupStep(step);
-  });
-  els.setupForm.addEventListener('submit', saveSetupToken);
-  els.setupTokenInput.addEventListener('input', () => showSetupSaveError(''));
-
-  els.toggleTokenVisBtn.addEventListener('click', () => {
-    const isHidden = els.tokenInput.type === 'password';
-    els.tokenInput.type = isHidden ? 'text' : 'password';
-    els.toggleTokenVisBtn.textContent = isHidden ? '隐藏' : '显示';
-  });
-
-  els.pasteTokenBtn.addEventListener('click', async () => {
-    try {
-      const text = (await navigator.clipboard.readText()).trim();
-      if (!text) {
-        showToast('剪贴板是空的，请先复制 Token');
-        return;
-      }
-      els.tokenInput.value = text;
-      showToast('已粘贴 Token，点保存即可');
-    } catch {
-      showToast('请长按输入框粘贴，电脑可按 Ctrl / ⌘ + V');
-    }
-    els.tokenInput.focus();
-  });
-
-  els.saveSettingsBtn.addEventListener('click', () => {
-    const token = els.tokenInput.value.trim();
-    if (!token && !getSettings().token) {
-      showToast('请先粘贴自己的 Token，再保存');
-      els.tokenInput.focus();
-      return;
-    }
-    const xhsResolverUrl = els.xhsResolverInput.value.trim();
-    const apiBase = els.apiBaseInput.value.trim();
-    const timeoutSec = Number(els.timeoutInput.value);
-    saveSettings({ token, xhsResolverUrl, apiBase, timeoutSec });
-    if (token) localStorage.removeItem(SETUP_STEP_KEY);
-    syncSettingsUI();
-    closeSettingsModal();
-    showToast(token ? '设置已保存到本机浏览器' : '已保存（当前 Token 为空）');
-  });
-
-  els.clearTokenBtn.addEventListener('click', () => {
-    clearToken();
-    localStorage.removeItem(SETUP_STEP_KEY);
-    syncSettingsUI();
-    showToast('已清除本机保存的 Token');
-  });
-
-  els.linkInput.addEventListener('input', updateInputDetection);
-
-  els.pasteBtn.addEventListener('click', async () => {
-    try {
-      const text = await navigator.clipboard.readText();
-      if (!text) {
-        showToast('剪贴板是空的');
-        return;
-      }
-      els.linkInput.value = text;
-      updateInputDetection();
-      showToast('已粘贴');
-    } catch {
-      showToast('浏览器未授权限，请长按输入框直接粘贴');
-      els.linkInput.focus();
-    }
-  });
-
-  els.clearInputBtn.addEventListener('click', () => {
-    els.linkInput.value = '';
-    els.errorBox.classList.add('hidden');
-    updateInputDetection();
-    els.linkInput.focus();
-  });
-
-  els.extractBtn.addEventListener('click', handleExtract);
-
-  els.cancelExtractBtn.addEventListener('click', () => {
-    activeAbortController?.abort();
-  });
-
-  els.retryQueryBtn.addEventListener('click', () => {
-    if (lastFailedTaskId) handleFreeQueryTask(lastFailedTaskId);
-  });
-
-  els.copyFullTextBtn.addEventListener('click', () => {
-    if (!currentRecord) return;
-    copyText(currentRecord.text || '', '完整口播文案已复制');
-  });
-
-  els.tabPlainBtn.addEventListener('click', () => {
-    els.tabPlainBtn.classList.add('active');
-    els.tabTimelineBtn.classList.remove('active');
-    els.plainContentPane.classList.remove('hidden');
-    els.timelineContentPane.classList.add('hidden');
-  });
-
-  els.tabTimelineBtn.addEventListener('click', () => {
-    els.tabTimelineBtn.classList.add('active');
-    els.tabPlainBtn.classList.remove('active');
-    els.timelineContentPane.classList.remove('hidden');
-    els.plainContentPane.classList.add('hidden');
-  });
-
-  els.exportMdBtn.addEventListener('click', () => {
-    if (!currentRecord) return;
-    const md = buildMarkdownExport(currentRecord);
-    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    const safeTitle = (currentRecord.title || '视频文案').replace(/[\\/:*?"<>|]/g, '_').slice(0, 40);
-    a.href = url;
-    a.download = `${safeTitle}.md`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast('已导出 Markdown 文件');
+  document.querySelectorAll('[data-history-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      openHistoryWithFilter(btn.dataset.historyFilter || 'all');
+    });
   });
 
   els.historySearchInput.addEventListener('input', renderHistory);
-
   els.clearAllHistoryBtn.addEventListener('click', () => {
     if (!confirm('确定清空当前设备上的全部本地历史记录吗？')) return;
     clearHistory();
     renderHistory();
     showToast('本地历史已清空');
   });
+
+  // 引导弹窗事件
+  els.bannerOpenVideoSetupBtn.addEventListener('click', openVideoSetupGuide);
+  els.bannerOpenSetupBtn.addEventListener('click', openCopySetupGuide);
+  els.videoErrorOpenSettingsBtn.addEventListener('click', () => openSettingsModal('video'));
+  els.errorOpenSettingsBtn.addEventListener('click', () => openSettingsModal('copy'));
+
+  els.videoSetupDialog.addEventListener('click', (event) => {
+    if (event.target.closest('[data-video-close]')) {
+      els.videoSetupDialog.close();
+      return;
+    }
+    const button = event.target.closest('button[data-video-to]');
+    if (!button) return;
+    const step = Number(button.dataset.videoTo);
+    localStorage.setItem(VIDEO_SETUP_STEP_KEY, String(step));
+    showVideoSetupStep(step);
+  });
+  els.videoSetupForm.addEventListener('submit', saveVideoSetupKey);
+  els.videoSetupInput.addEventListener('input', () => els.videoSetupError.classList.add('hidden'));
+
+  els.setupDialog.addEventListener('click', (event) => {
+    if (event.target.closest('[data-copy-close]')) {
+      els.setupDialog.close();
+      return;
+    }
+    const button = event.target.closest('button[data-setup-to]');
+    if (!button) return;
+    const step = Number(button.dataset.setupTo);
+    localStorage.setItem(COPY_SETUP_STEP_KEY, String(step));
+    showCopySetupStep(step);
+  });
+  els.setupForm.addEventListener('submit', saveCopySetupToken);
+  els.setupTokenInput.addEventListener('input', () => els.setupSaveError.classList.add('hidden'));
+
+  // 要星弹窗
+  els.starDialogDismissBtn.addEventListener('click', () => {
+    markStarPrompted();
+    els.starDialog.close();
+  });
+  els.starDialogGoBtn.addEventListener('click', () => {
+    markStarPrompted();
+    els.starDialog.close();
+  });
+
+  // 设置弹窗
+  els.navSettingsBtn.addEventListener('click', () => openSettingsModal());
+  els.closeSettingsBtn.addEventListener('click', closeSettingsModal);
+  els.cancelSettingsBtn.addEventListener('click', closeSettingsModal);
+  els.settingsModal.addEventListener('click', (e) => {
+    if (e.target === els.settingsModal) closeSettingsModal();
+  });
+
+  els.toggleSnapanyVisBtn.addEventListener('click', () => {
+    const isHidden = els.snapanyKeyInput.type === 'password';
+    els.snapanyKeyInput.type = isHidden ? 'text' : 'password';
+    els.toggleSnapanyVisBtn.textContent = isHidden ? '隐藏' : '显示';
+  });
+  els.toggleTokenVisBtn.addEventListener('click', () => {
+    const isHidden = els.tokenInput.type === 'password';
+    els.tokenInput.type = isHidden ? 'text' : 'password';
+    els.toggleTokenVisBtn.textContent = isHidden ? '隐藏' : '显示';
+  });
+
+  els.pasteSnapanyBtn.addEventListener('click', async () => {
+    try {
+      const text = (await navigator.clipboard.readText()).trim();
+      if (!text) return showToast('剪贴板是空的');
+      els.snapanyKeyInput.value = text;
+      showToast('已粘贴下载 Key，点保存即可');
+    } catch {
+      showToast('请长按输入框粘贴，电脑可按 Ctrl / ⌘ + V');
+    }
+  });
+  els.pasteTokenBtn.addEventListener('click', async () => {
+    try {
+      const text = (await navigator.clipboard.readText()).trim();
+      if (!text) return showToast('剪贴板是空的');
+      els.tokenInput.value = text;
+      showToast('已粘贴文案 Token，点保存即可');
+    } catch {
+      showToast('请长按输入框粘贴，电脑可按 Ctrl / ⌘ + V');
+    }
+  });
+
+  els.clearSnapanyBtn.addEventListener('click', () => {
+    clearSnapanyKey();
+    localStorage.removeItem(VIDEO_SETUP_STEP_KEY);
+    syncSettingsUI();
+    showToast('已清除下载视频 Key');
+  });
+  els.clearTokenBtn.addEventListener('click', () => {
+    clearToken();
+    localStorage.removeItem(COPY_SETUP_STEP_KEY);
+    syncSettingsUI();
+    showToast('已清除提取文案 Token');
+  });
+
+  els.saveSettingsBtn.addEventListener('click', () => {
+    const snapanyKey = els.snapanyKeyInput.value.trim();
+    const token = els.tokenInput.value.trim();
+    if (snapanyKey && !isValidSnapanyKey(snapanyKey)) {
+      showToast('下载视频 Key 必须以 sk_snapany_ 开头，请检查是否粘错');
+      els.snapanyKeyInput.focus();
+      return;
+    }
+    if (token && looksLikeSnapanyKey(token)) {
+      showToast('文案 Token 框里好像粘进了 SnapAny Key，请核对');
+      els.tokenInput.focus();
+      return;
+    }
+
+    saveSettings({
+      snapanyKey,
+      token,
+      snapanyProxyUrl: els.snapanyProxyInput.value.trim(),
+      xhsResolverUrl: els.xhsResolverInput.value.trim(),
+      apiBase: els.apiBaseInput.value.trim(),
+      timeoutSec: Number(els.timeoutInput.value),
+    });
+    if (snapanyKey) localStorage.removeItem(VIDEO_SETUP_STEP_KEY);
+    if (token) localStorage.removeItem(COPY_SETUP_STEP_KEY);
+    syncSettingsUI();
+    closeSettingsModal();
+    showToast('设置已保存到本机浏览器');
+  });
+
+  // 视频台输入与下载
+  els.videoLinkInput.addEventListener('input', updateVideoDetection);
+  els.videoPasteBtn.addEventListener('click', async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text) return showToast('剪贴板是空的');
+      els.videoLinkInput.value = text;
+      updateVideoDetection();
+      showToast('已粘贴');
+    } catch {
+      showToast('浏览器未授权限，请长按输入框粘贴');
+      els.videoLinkInput.focus();
+    }
+  });
+  els.videoClearBtn.addEventListener('click', () => {
+    els.videoLinkInput.value = '';
+    els.videoErrorBox.classList.add('hidden');
+    updateVideoDetection();
+    els.videoLinkInput.focus();
+  });
+  els.videoExtractBtn.addEventListener('click', handleVideoExtract);
+  els.videoCancelBtn.addEventListener('click', () => activeVideoAbort?.abort());
+
+  els.downloadVideoBtn.addEventListener('click', async () => {
+    const videos = currentVideoRecord?.videos || [];
+    const chosen = videos[selectedQualityIndex] || videos[0];
+    if (!chosen) return;
+    els.downloadVideoBtn.disabled = true;
+    const origText = els.downloadVideoBtnText.textContent;
+    els.downloadVideoBtnText.textContent = '正在准备下载…';
+    const res = await triggerMediaDownload({
+      url: chosen.url,
+      filename: sanitizeFilename(currentVideoRecord.title, chosen.ext || 'mp4'),
+      onProgress: (pct) => {
+        if (pct !== null) {
+          els.downloadVideoBtnText.textContent = `正在保存 ${pct}%…`;
+        }
+      },
+    });
+    els.downloadVideoBtn.disabled = false;
+    els.downloadVideoBtnText.textContent = origText;
+    if (res.mode === 'blob') showToast('视频已触发保存');
+    else if (res.mode === 'direct_large') showToast(`文件较大（约 ${res.sizeMb} MB），已在新窗口打开原片保存`);
+    else showToast('已打开直链，如在播放器打开请点右键或分享保存');
+  });
+
+  els.downloadCoverBtn.addEventListener('click', async () => {
+    if (!currentVideoRecord?.cover) return;
+    showToast('正在保存封面…');
+    await triggerMediaDownload({
+      url: currentVideoRecord.cover,
+      filename: sanitizeFilename(`${currentVideoRecord.title}_封面`, 'jpg'),
+    });
+  });
+
+  els.downloadAudioBtn.addEventListener('click', async () => {
+    const audio = currentVideoRecord?.audios?.[0];
+    if (!audio) return;
+    showToast('正在保存纯音频…');
+    await triggerMediaDownload({
+      url: audio.url,
+      filename: sanitizeFilename(currentVideoRecord.title, audio.ext || 'mp3'),
+    });
+  });
+
+  // 文案台输入与导出
+  els.linkInput.addEventListener('input', updateCopyDetection);
+  els.pasteBtn.addEventListener('click', async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text) return showToast('剪贴板是空的');
+      els.linkInput.value = text;
+      updateCopyDetection();
+      showToast('已粘贴');
+    } catch {
+      showToast('浏览器未授权限，请长按输入框粘贴');
+      els.linkInput.focus();
+    }
+  });
+  els.clearInputBtn.addEventListener('click', () => {
+    els.linkInput.value = '';
+    els.errorBox.classList.add('hidden');
+    updateCopyDetection();
+    els.linkInput.focus();
+  });
+  els.extractBtn.addEventListener('click', handleCopyExtract);
+  els.cancelExtractBtn.addEventListener('click', () => activeCopyAbort?.abort());
+  els.retryQueryBtn.addEventListener('click', () => {
+    if (lastFailedTaskId) handleFreeQueryTask(lastFailedTaskId);
+  });
+
+  els.copyFullTextBtn.addEventListener('click', () => {
+    if (currentCopyRecord) copyText(currentCopyRecord.text || '', '完整口播文案已复制');
+  });
+  els.tabPlainBtn.addEventListener('click', () => {
+    els.tabPlainBtn.classList.add('active');
+    els.tabTimelineBtn.classList.remove('active');
+    els.plainContentPane.classList.remove('hidden');
+    els.timelineContentPane.classList.add('hidden');
+  });
+  els.tabTimelineBtn.addEventListener('click', () => {
+    els.tabTimelineBtn.classList.add('active');
+    els.tabPlainBtn.classList.remove('active');
+    els.timelineContentPane.classList.remove('hidden');
+    els.plainContentPane.classList.add('hidden');
+  });
+  els.exportMdBtn.addEventListener('click', () => {
+    if (!currentCopyRecord) return;
+    const md = buildMarkdownExport(currentCopyRecord);
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = sanitizeFilename(currentCopyRecord.title || '视频文案', 'md');
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('已导出 Markdown 文件');
+  });
 }
 
 function init() {
   syncSettingsUI();
   renderHistory();
-  updateInputDetection();
+  updateVideoDetection();
+  updateCopyDetection();
   bindEvents();
+  fetchRepoStarCount();
 
-  if (!getSettings().token) {
-    openSetupGuide();
-  } else if (requestedTaskId) {
-    handleFreeQueryTask(requestedTaskId);
+  if (requestedTaskId) {
+    enterCopyChannel();
+    if (getSettings().token) {
+      handleFreeQueryTask(requestedTaskId);
+    }
+  } else {
+    switchView('hub');
   }
 }
 

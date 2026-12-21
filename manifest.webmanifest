@@ -1,7 +1,7 @@
 {
-  "name": "张导 · 视频探针",
+  "name": "卷毛 · 视频探针",
   "short_name": "视频探针",
-  "description": "视频文案提取助手（纯前端零后端 · 支持视频号、小红书、B站、抖音）",
+  "description": "全平台视频下载与口播文案提取助手（纯前端开源 · 支持视频号、小红书、B站、抖音）",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#E4E6EB",

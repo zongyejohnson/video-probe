@@ -1260,3 +1260,481 @@ body {
     gap: 4px;
   }
 }
+
+/* ==================== v2.0 双功能合体扩展样式 ==================== */
+
+.star-btn {
+  text-decoration: none;
+  gap: 5px;
+}
+
+.star-icon {
+  color: #f59e0b;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.compact-hero {
+  margin-bottom: 14px;
+}
+
+.compact-hero h1 {
+  font-size: clamp(20px, 4vw, 28px);
+}
+
+/* 首页双大入口卡 */
+.hub-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.hub-card {
+  position: relative;
+  text-align: left;
+  padding: 20px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  border: 1px solid var(--chassis-border);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+.hub-card:hover {
+  transform: translateY(-2px);
+  border-color: #aeb7c6;
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.11), 0 4px 0 #cbd2dc, inset 0 1px 0 #ffffff;
+}
+
+.hub-card:active {
+  transform: translateY(1px);
+}
+
+.hub-card-primary {
+  border-color: #f3b397;
+}
+
+.hub-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hub-status-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #f1f5f9;
+  color: var(--text-muted);
+  border: 1px solid #d5dbe4;
+}
+
+.hub-status-pill.is-ready {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+
+.hub-card-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.hub-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hub-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.hub-icon-orange {
+  background: linear-gradient(180deg, #ff621f 0%, #ff4d00 100%);
+  color: #ffffff;
+  box-shadow: 0 3px 0 #c23800, 0 6px 14px rgba(255, 77, 0, 0.25);
+}
+
+.hub-icon-slate {
+  background: linear-gradient(180deg, #3f4756 0%, #272c35 100%);
+  color: #ffffff;
+  box-shadow: 0 3px 0 #15181e, 0 6px 14px rgba(15, 23, 42, 0.18);
+}
+
+.hub-card-copy h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.hub-card-copy p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.hub-card-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 8px;
+  border-top: 1px dashed #d5dbe4;
+}
+
+.hub-cta {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--orange);
+}
+
+/* 视频结果页：封面、信息、画质与下载 */
+.media-preview-row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  margin-bottom: 18px;
+}
+
+.media-cover-wrap {
+  width: 136px;
+  aspect-ratio: 3 / 4;
+  max-height: 180px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #d5dbe4;
+  background: #e8ecf2;
+  flex-shrink: 0;
+}
+
+.media-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.media-info-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.media-desc {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.6;
+  max-height: 92px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+.quality-section {
+  margin-bottom: 16px;
+}
+
+.quality-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.quality-btn {
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid #c5ccd7;
+  background: #f8fafc;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.quality-btn:hover {
+  border-color: #94a3b8;
+  background: #ffffff;
+}
+
+.quality-btn.active {
+  border-color: var(--orange);
+  background: #fff5f0;
+  color: #c23800;
+  box-shadow: 0 0 0 2px rgba(255, 77, 0, 0.14);
+}
+
+.download-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.secondary-download-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.secondary-download-row a.hw-btn {
+  text-decoration: none;
+}
+
+.image-gallery-section {
+  margin-top: 18px;
+}
+
+.image-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.gallery-thumb-btn {
+  padding: 0;
+  border: 1px solid #d5dbe4;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f8fafc;
+  cursor: pointer;
+  position: relative;
+  aspect-ratio: 1 / 1;
+}
+
+.gallery-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gallery-thumb-tag {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(15, 23, 42, 0.72);
+  color: #ffffff;
+}
+
+/* 明显双向接力卡片 */
+.relay-card {
+  margin-top: 20px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fff3eb 0%, #fffaf6 58%, #f4f6fb 100%);
+  border: 1.5px solid #eea986;
+  border-left: 4px solid var(--orange);
+  box-shadow: 0 3px 0 #ead7cc, 0 8px 18px rgba(15, 23, 42, 0.04);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.relay-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.relay-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffe4d6;
+  color: #b83200;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  margin-bottom: 2px;
+}
+
+.relay-copy strong {
+  font-size: 16px;
+  font-weight: 750;
+  color: #111827;
+  line-height: 1.35;
+}
+
+.relay-copy span:not(.relay-badge) {
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.btn-relay {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-shrink: 0;
+  min-height: 42px;
+  padding: 10px 20px;
+  border-radius: 11px;
+  border: 1px solid #09090b;
+  background: linear-gradient(180deg, #2b2b30 0%, #161619 100%);
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #09090b, 0 6px 14px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition: transform 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+}
+
+.relay-led {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #ff6b2c;
+  box-shadow: 0 0 6px rgba(255, 107, 44, 0.9);
+  flex-shrink: 0;
+}
+
+.relay-arrow {
+  transition: transform 0.12s ease;
+}
+
+.btn-relay:hover {
+  background: linear-gradient(180deg, #36363e 0%, #1e1e23 100%);
+  transform: translateY(-1px);
+}
+
+.btn-relay:hover .relay-arrow {
+  transform: translateX(2px);
+}
+
+.btn-relay:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #09090b;
+}
+
+/* 历史筛选 & 类型徽章 */
+.history-filter-row {
+  margin-bottom: 12px;
+}
+
+.kind-pill {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.kind-pill.kind-video {
+  background: #fff1eb;
+  color: #c23800;
+}
+
+.kind-pill.kind-copy {
+  background: #eef2ff;
+  color: #3730a3;
+}
+
+/* 设置弹窗双凭证卡 */
+.cred-card {
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid #d5dbe4;
+  background: #f8fafc;
+  margin-bottom: 14px;
+}
+
+.cred-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+
+.cred-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.cred-badge.is-ok {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.star-dialog .setup-save {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+@media (max-width: 640px) {
+  .hub-grid {
+    grid-template-columns: 1fr;
+  }
+  .media-preview-row {
+    flex-direction: column;
+  }
+  .media-cover-wrap {
+    width: 100%;
+    max-height: 210px;
+    aspect-ratio: 16 / 9;
+  }
+  .relay-card {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 15px 15px 16px;
+    gap: 12px;
+  }
+  .btn-relay {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 18px;
+    font-size: 14.5px;
+    text-align: center;
+  }
+  .star-btn span:nth-child(2) {
+    display: none;
+  }
+  .brand-title {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .brand-icon {
+    width: 32px;
+    height: 32px;
+  }
+  .topbar-actions {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .topbar-actions .hw-btn {
+    padding: 6px 8px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}

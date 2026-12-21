@@ -7,11 +7,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="视频探针" />
-  <title>张导 · 视频探针｜视频文案提取助手</title>
+  <title>卷毛 · 视频探针｜全平台视频下载与口播文案提取</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
-  <link rel="stylesheet" href="./styles.css?v=1.0.6" />
+  <link rel="stylesheet" href="./styles.css?v=2.0.1" />
 </head>
 <body>
   <div class="bg-dots" aria-hidden="true"></div>
@@ -21,12 +21,25 @@
       <button type="button" id="brandHomeBtn" class="brand" aria-label="返回首页">
         <img src="./assets/icon.svg" alt="" class="brand-icon" />
         <div class="brand-text">
-          <span class="brand-title">张导 · 视频探针</span>
-          <span class="brand-sub mono">ZDS-01 · COPY PROBE</span>
+          <span class="brand-title">卷毛 · 视频探针</span>
+          <span class="brand-sub mono">JUANMAO · MEDIA PROBE</span>
         </div>
       </button>
 
       <div class="topbar-actions">
+        <a
+          id="navStarLink"
+          class="hw-btn star-btn"
+          href="https://github.com/zongyejohnson/video-probe"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="免费开源，点颗 Star 支持卷毛"
+        >
+          <span class="star-icon" aria-hidden="true">★</span>
+          <span>Star</span>
+          <span id="starCountBadge" class="count-pill hidden">0</span>
+        </a>
+
         <button type="button" id="navHistoryBtn" class="hw-btn" title="本地历史记录">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
@@ -37,7 +50,7 @@
           <span id="historyCountBadge" class="count-pill hidden">0</span>
         </button>
 
-        <button type="button" id="navSettingsBtn" class="hw-btn" title="随时修改 API Token">
+        <button type="button" id="navSettingsBtn" class="hw-btn" title="管理接口 Key 与设置">
           <span id="tokenDot" class="status-dot dot-warn" aria-hidden="true"></span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="3" />
@@ -50,12 +63,281 @@
   </header>
 
   <main class="container">
-    <!-- 视图 1：提取台 -->
-    <section id="homeView" class="view active" aria-label="提取台">
+    <!-- 视图 0：首页双入口大厅（干净打开，不强制弹窗） -->
+    <section id="homeHubView" class="view active" aria-label="功能入口">
       <div class="hero">
         <div class="hero-tag mono">
           <span class="orange-led"></span>
-          <span>ZDS-01 · OPTICAL COPY PROBE · BYOK</span>
+          <span>JUANMAO · MEDIA PROBE 2.0 · FREE &amp; OPEN SOURCE</span>
+        </div>
+        <h1>粘贴一条链接，下原片或提文案</h1>
+        <p class="hero-desc">卷毛写的免费开源工具。两项功能独立使用，密钥与记录只保存在你当前设备里。</p>
+      </div>
+
+      <div class="platform-strip" aria-label="支持平台">
+        <span class="plat-key">视频号</span>
+        <span class="plat-key">小红书</span>
+        <span class="plat-key">B站</span>
+        <span class="plat-key">抖音</span>
+        <span class="plat-key">快手</span>
+        <span class="plat-key">YouTube 等</span>
+      </div>
+
+      <div class="hub-grid">
+        <button type="button" id="enterVideoBtn" class="chassis-card hub-card hub-card-primary">
+          <span class="screw screw-tl" aria-hidden="true"></span>
+          <span class="screw screw-tr" aria-hidden="true"></span>
+          <span class="screw screw-bl" aria-hidden="true"></span>
+          <span class="screw screw-br" aria-hidden="true"></span>
+
+          <div class="hub-card-top">
+            <span class="model-code mono">CH-01 // VIDEO DOWNLOAD</span>
+            <span id="hubVideoStatus" class="hub-status-pill">首次免费 50 次</span>
+          </div>
+          <div class="hub-card-body">
+            <div class="hub-icon hub-icon-orange" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+            </div>
+            <div class="hub-card-copy">
+              <h2>下载无水印视频</h2>
+              <p>视频号 / B站 / 小红书 / 抖音一键解析，支持画质切换、保存封面、抖音纯音频与图集原图。</p>
+            </div>
+          </div>
+          <div class="hub-card-foot">
+            <span class="hub-cta">进入下载台 →</span>
+          </div>
+        </button>
+
+        <button type="button" id="enterCopyBtn" class="chassis-card hub-card">
+          <span class="screw screw-tl" aria-hidden="true"></span>
+          <span class="screw screw-tr" aria-hidden="true"></span>
+          <span class="screw screw-bl" aria-hidden="true"></span>
+          <span class="screw screw-br" aria-hidden="true"></span>
+
+          <div class="hub-card-top">
+            <span class="model-code mono">CH-02 // COPY EXTRACT</span>
+            <span id="hubCopyStatus" class="hub-status-pill">首次免费 10 次</span>
+          </div>
+          <div class="hub-card-body">
+            <div class="hub-icon hub-icon-slate" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+              </svg>
+            </div>
+            <div class="hub-card-copy">
+              <h2>提取口播文案</h2>
+              <p>不下载视频、不占空间，云端直接提取带标点口播全文与分句时间轴，支持导出 Markdown。</p>
+            </div>
+          </div>
+          <div class="hub-card-foot">
+            <span class="hub-cta">进入文案台 →</span>
+          </div>
+        </button>
+      </div>
+
+      <div class="recent-section" id="recentSection">
+        <div class="section-head">
+          <h2>最近本地记录</h2>
+          <button type="button" id="viewAllHistoryBtn" class="text-link">查看全部 →</button>
+        </div>
+        <div id="recentList" class="recent-list"></div>
+      </div>
+
+      <div class="future-slot">
+        <span class="future-tag mono">OPEN SOURCE</span>
+        <span class="future-text">本工具免费开源，视频解析与语音转写均由第三方服务提供。觉得好用，欢迎点右上角 ★ Star 支持卷毛。</span>
+      </div>
+    </section>
+
+    <!-- 视图 1：下载视频台 -->
+    <section id="videoView" class="view hidden" aria-label="下载视频台">
+      <div class="result-nav">
+        <button type="button" id="videoBackHubBtn" class="hw-btn">← 返回首页</button>
+        <button type="button" id="videoSwitchToCopyBtn" class="hw-btn">切换到：提取文案 →</button>
+      </div>
+
+      <div class="hero compact-hero">
+        <div class="hero-tag mono">
+          <span class="orange-led"></span>
+          <span>CH-01 · VIDEO DOWNLOADER</span>
+        </div>
+        <h1>粘贴视频链接，一键下载无水印原片</h1>
+        <p class="hero-desc">支持视频号、B站、小红书、抖音与快手；解析后可选清晰度、封面或纯音频。</p>
+      </div>
+
+      <div id="videoPlatformStrip" class="platform-strip" aria-label="支持平台">
+        <span class="plat-key" data-platform="weixin">视频号</span>
+        <span class="plat-key" data-platform="xiaohongshu">小红书</span>
+        <span class="plat-key" data-platform="bilibili">B站</span>
+        <span class="plat-key" data-platform="douyin">抖音</span>
+        <span class="plat-key" data-platform="kuaishou">快手</span>
+      </div>
+
+      <div id="videoKeyBanner" class="alert-banner hidden">
+        <div class="alert-banner-text">
+          <strong>第一次用「下载视频」？先领 50 次免费额度</strong>
+          <span>只需 1 分钟，填好 SnapAny Key 后这台设备就能一直用。</span>
+        </div>
+        <button type="button" id="bannerOpenVideoSetupBtn" class="hw-btn hw-btn-sm">去领取 / 填写</button>
+      </div>
+
+      <div class="chassis-card input-card">
+        <span class="screw screw-tl" aria-hidden="true"></span>
+        <span class="screw screw-tr" aria-hidden="true"></span>
+        <span class="screw screw-bl" aria-hidden="true"></span>
+        <span class="screw screw-br" aria-hidden="true"></span>
+
+        <div class="chassis-top-bar">
+          <span class="model-code mono">INPUT BAY // CH-01 VIDEO</span>
+          <div class="ruler-bar" aria-hidden="true"></div>
+          <span class="model-code mono">READY</span>
+        </div>
+
+        <div class="input-header">
+          <label for="videoLinkInput" class="input-label">分享链接或完整口令</label>
+          <div class="input-quick-actions">
+            <button type="button" id="videoPasteBtn" class="chip-btn">粘贴</button>
+            <button type="button" id="videoClearBtn" class="chip-btn">清空</button>
+          </div>
+        </div>
+
+        <textarea
+          id="videoLinkInput"
+          class="link-textarea"
+          rows="4"
+          placeholder="直接粘贴视频链接，或一整段带中文的分享口令…&#10;支持：weixin.qq.com/sph/... ｜ bilibili.com/... ｜ xiaohongshu.com/... ｜ douyin.com/..."
+          spellcheck="false"
+        ></textarea>
+
+        <div id="videoDetectedBar" class="detected-bar hidden">
+          <span id="videoDetectedBadge" class="plat-badge">平台</span>
+          <span id="videoDetectedUrl" class="detected-url mono"></span>
+        </div>
+
+        <div class="submit-row">
+          <button type="button" id="videoExtractBtn" class="btn-orange btn-lg">
+            <span class="btn-led" aria-hidden="true"></span>
+            <span id="videoExtractBtnText">解析视频</span>
+          </button>
+        </div>
+
+        <div id="videoProgressBox" class="progress-box hidden" aria-live="polite">
+          <div class="wave-loader" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="progress-info">
+            <div class="progress-top">
+              <strong id="videoProgressStatus">正在解析视频直链…</strong>
+              <span id="videoProgressElapsed" class="mono">0s</span>
+            </div>
+            <p id="videoProgressMeta" class="progress-meta"></p>
+          </div>
+          <button type="button" id="videoCancelBtn" class="chip-btn danger-chip">取消</button>
+        </div>
+
+        <div id="videoErrorBox" class="error-box hidden" role="alert">
+          <div class="error-title">解析未完成</div>
+          <p id="videoErrorText" class="error-text"></p>
+          <div id="videoErrorSetupRow" class="error-recovery hidden">
+            <button type="button" id="videoErrorOpenSettingsBtn" class="hw-btn hw-btn-sm">检查或领取下载 Key</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="recent-section" id="videoRecentSection">
+        <div class="section-head">
+          <h2>最近下载记录</h2>
+          <button type="button" id="videoViewAllHistoryBtn" class="text-link">查看全部 →</button>
+        </div>
+        <div id="videoRecentList" class="recent-list"></div>
+      </div>
+    </section>
+
+    <!-- 视图 1B：视频下载结果页 -->
+    <section id="videoResultView" class="view hidden" aria-label="视频解析结果">
+      <div class="result-nav">
+        <button type="button" id="backToVideoBtn" class="hw-btn">← 继续解析视频</button>
+        <span id="videoResultPlatformBadge" class="plat-badge">平台</span>
+      </div>
+
+      <div id="wechatBrowserTip" class="alert-banner hidden">
+        <div class="alert-banner-text">
+          <strong>当前在微信内置浏览器中，可能会拦截文件保存</strong>
+          <span>请点右上角「···」选择「在默认浏览器（Safari / Chrome）中打开」即可正常下载。</span>
+        </div>
+      </div>
+
+      <article class="chassis-card result-card">
+        <span class="screw screw-tl" aria-hidden="true"></span>
+        <span class="screw screw-tr" aria-hidden="true"></span>
+
+        <div class="media-preview-row">
+          <div id="videoCoverWrap" class="media-cover-wrap hidden">
+            <img id="videoCoverImg" class="media-cover" alt="视频封面" referrerpolicy="no-referrer" />
+          </div>
+          <div class="media-info-col">
+            <h2 id="videoResultTitle" class="result-title">视频标题</h2>
+            <div id="videoResultMeta" class="result-meta mono"></div>
+            <p id="videoResultDesc" class="media-desc hidden"></p>
+          </div>
+        </div>
+
+        <div id="qualitySection" class="quality-section hidden">
+          <div class="field-label">选择画质 / 清晰度</div>
+          <div id="qualityOptions" class="quality-options"></div>
+        </div>
+
+        <div class="download-actions">
+          <button type="button" id="downloadVideoBtn" class="btn-orange btn-lg">
+            <span class="btn-led" aria-hidden="true"></span>
+            <span id="downloadVideoBtnText">一键下载当前画质视频</span>
+          </button>
+
+          <div class="secondary-download-row">
+            <button type="button" id="downloadCoverBtn" class="hw-btn hidden">保存高清封面</button>
+            <button type="button" id="downloadAudioBtn" class="hw-btn hidden">下载纯音频 MP3</button>
+            <a id="openDirectLinkBtn" class="hw-btn hidden" href="#" target="_blank" rel="noopener noreferrer">新窗口打开原片 ↗</a>
+          </div>
+        </div>
+
+        <div id="imageGallerySection" class="image-gallery-section hidden">
+          <div class="field-label">图文无水印原图（点击单张保存）</div>
+          <div id="imageGalleryGrid" class="image-gallery-grid"></div>
+        </div>
+
+        <div class="relay-card">
+          <div class="relay-copy">
+            <span class="relay-badge">顺手接力 · 免重粘链接</span>
+            <strong>顺手也想要这条视频的文字稿？</strong>
+            <span>不用重新复制链接，一键带着当前视频去提取口播文案。</span>
+          </div>
+          <button type="button" id="relayToCopyBtn" class="btn-relay">
+            <span class="relay-led" aria-hidden="true"></span>
+            <span>顺手提取口播文案</span>
+            <span class="relay-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <!-- 视图 2：提取文案台 -->
+    <section id="copyView" class="view hidden" aria-label="提取文案台">
+      <div class="result-nav">
+        <button type="button" id="copyBackHubBtn" class="hw-btn">← 返回首页</button>
+        <button type="button" id="copySwitchToVideoBtn" class="hw-btn">切换到：下载视频 →</button>
+      </div>
+
+      <div class="hero compact-hero">
+        <div class="hero-tag mono">
+          <span class="orange-led"></span>
+          <span>CH-02 · OPTICAL COPY PROBE</span>
         </div>
         <h1>粘贴一条链接，直接提取口播全文</h1>
         <p class="hero-desc">无需下载视频、不占手机空间，密钥与记录仅保存在当前设备本地。</p>
@@ -71,10 +353,10 @@
 
       <div id="tokenAlertBanner" class="alert-banner hidden">
         <div class="alert-banner-text">
-          <strong>第一次用？跟着引导设置一下</strong>
-          <span>设置好后，下次打开就能直接提取文案。</span>
+          <strong>第一次用「提取文案」？跟着引导领 10 次免费额度</strong>
+          <span>配置好 ALAPI Token 后，下次打开就能直接提文案。</span>
         </div>
-        <button type="button" id="bannerOpenSetupBtn" class="hw-btn hw-btn-sm">继续首次设置</button>
+        <button type="button" id="bannerOpenSetupBtn" class="hw-btn hw-btn-sm">去领取 / 填写</button>
       </div>
 
       <div class="chassis-card input-card">
@@ -84,7 +366,7 @@
         <span class="screw screw-br" aria-hidden="true"></span>
 
         <div class="chassis-top-bar">
-          <span class="model-code mono">INPUT BAY // CH-01</span>
+          <span class="model-code mono">INPUT BAY // CH-02 COPY</span>
           <div class="ruler-bar" aria-hidden="true"></div>
           <span class="model-code mono">READY</span>
         </div>
@@ -143,24 +425,19 @@
         </div>
       </div>
 
-      <div class="recent-section" id="recentSection">
+      <div class="recent-section" id="copyRecentSection">
         <div class="section-head">
-          <h2>最近本地记录</h2>
-          <button type="button" id="viewAllHistoryBtn" class="text-link">查看全部 →</button>
+          <h2>最近提取记录</h2>
+          <button type="button" id="copyViewAllHistoryBtn" class="text-link">查看全部 →</button>
         </div>
-        <div id="recentList" class="recent-list"></div>
-      </div>
-
-      <div class="future-slot">
-        <span class="future-tag mono">EXT-SLOT</span>
-        <span class="future-text">后续可在「设置」接入大模型 Key，一键扩展为 AI 摘要、提炼金句与爆款改写智能体。</span>
+        <div id="copyRecentList" class="recent-list"></div>
       </div>
     </section>
 
-    <!-- 视图 2：结果页 -->
+    <!-- 视图 2B：文案结果页 -->
     <section id="resultView" class="view hidden" aria-label="提取结果">
       <div class="result-nav">
-        <button type="button" id="backToHomeBtn" class="hw-btn">← 返回继续提取</button>
+        <button type="button" id="backToHomeBtn" class="hw-btn">← 返回继续提文案</button>
         <span id="resultPlatformBadge" class="plat-badge">平台</span>
       </div>
 
@@ -186,17 +463,37 @@
 
         <div id="plainContentPane" class="result-body"></div>
         <div id="timelineContentPane" class="timeline-body hidden"></div>
+
+        <div class="relay-card">
+          <div class="relay-copy">
+            <span class="relay-badge">顺手接力 · 免重粘链接</span>
+            <strong>觉得这条不错，想把原片也存下来？</strong>
+            <span>不用重新复制链接，一键带着当前链接去下载无水印原片。</span>
+          </div>
+          <button type="button" id="relayToVideoBtn" class="btn-relay">
+            <span class="relay-led" aria-hidden="true"></span>
+            <span>顺手下载无水印原片</span>
+            <span class="relay-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
       </article>
     </section>
 
     <!-- 视图 3：历史记录页 -->
     <section id="historyView" class="view hidden" aria-label="历史记录">
       <div class="result-nav">
-        <button type="button" id="historyBackBtn" class="hw-btn">← 返回提取台</button>
+        <button type="button" id="historyBackBtn" class="hw-btn">← 返回首页</button>
         <button type="button" id="clearAllHistoryBtn" class="chip-btn danger-chip">清空全部记录</button>
       </div>
 
       <div class="chassis-card history-card">
+        <div class="history-filter-row">
+          <div class="segmented" role="tablist" aria-label="记录类型筛选">
+            <button type="button" class="seg-btn active" data-history-filter="all">全部</button>
+            <button type="button" class="seg-btn" data-history-filter="video">下载视频</button>
+            <button type="button" class="seg-btn" data-history-filter="copy">提取文案</button>
+          </div>
+        </div>
         <div class="history-search-row">
           <input
             type="search"
@@ -210,11 +507,61 @@
     </section>
   </main>
 
-  <dialog id="setupDialog" class="setup-dialog" aria-label="视频探针首次使用引导">
+  <!-- 首次引导 A：下载视频专用（SnapAny 免费 50 次） -->
+  <dialog id="videoSetupDialog" class="setup-dialog" aria-label="下载视频首次引导">
     <header class="setup-header">
       <span class="setup-brand">
         <img src="./assets/icon.svg" alt="" />
-        张导 · 视频探针
+        卷毛 · 下载视频引导
+      </span>
+      <span class="setup-progress" aria-live="polite">
+        <span class="setup-ticks" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span id="videoSetupCount">1 / 3</span>
+      </span>
+    </header>
+
+    <section class="setup-screen" data-video-step="1">
+      <h2 tabindex="-1">我是卷毛写的免费工具</h2>
+      <p class="setup-copy">视频去水印解析由第三方服务（SnapAny）提供，注册就能领 <strong>50 次免费额度</strong>（不绑卡、失败不扣次）。</p>
+      <p class="setup-disclosure"><strong>我与这家公司没有任何合作关系！</strong></p>
+      <div class="setup-actions">
+        <a class="hw-btn setup-external" href="https://platform.snapany.com" target="_blank" rel="noopener noreferrer">去 SnapAny 免费领 50 次 <span aria-hidden="true">↗</span></a>
+        <button type="button" class="setup-next" data-video-to="2">注册好了，下一步 <span aria-hidden="true">→</span></button>
+        <button type="button" class="setup-back" data-video-close="1">先逛逛，稍后再配</button>
+      </div>
+    </section>
+
+    <section class="setup-screen hidden" data-video-step="2">
+      <h2 tabindex="-1">创建并复制下载专用 Key</h2>
+      <p class="setup-copy">登录后在控制台进入 <span class="setup-button-name">「API Keys」</span>，点创建并复制以 <code class="mono">sk_snapany_</code> 开头的密钥。</p>
+      <p class="setup-copy">注意：这是<strong>下载视频专用 Key</strong>，跟提取文案的 ALAPI Token 不是同一个。</p>
+      <div class="setup-actions">
+        <a class="hw-btn setup-external" href="https://platform.snapany.com" target="_blank" rel="noopener noreferrer">打开 SnapAny 控制台 <span aria-hidden="true">↗</span></a>
+        <div class="setup-secondary">
+          <button type="button" class="setup-back" data-video-to="1">上一步</button>
+          <button type="button" class="setup-next" data-video-to="3">复制好了，下一步 <span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="setup-screen hidden" data-video-step="3">
+      <h2 tabindex="-1">粘贴到这里，马上开始下视频</h2>
+      <p class="setup-copy">把刚才复制的 <code class="mono">sk_snapany_...</code> 粘贴到下面。这个浏览器会记住，下次打开直接用。</p>
+      <form id="videoSetupForm" class="setup-actions">
+        <input id="videoSetupInput" class="field-input mono" type="password" placeholder="粘贴 sk_snapany_ 开头的 Key" aria-label="粘贴 SnapAny Key" autocomplete="off" spellcheck="false" required />
+        <p id="videoSetupError" class="setup-save-error hidden" role="alert"></p>
+        <button type="submit" class="btn-orange setup-save">保存，开始下视频</button>
+        <button type="button" class="setup-back" data-video-to="2">上一步</button>
+      </form>
+    </section>
+  </dialog>
+
+  <!-- 首次引导 B：提取文案专用（ALAPI 免费 10 次） -->
+  <dialog id="setupDialog" class="setup-dialog" aria-label="提取文案首次引导">
+    <header class="setup-header">
+      <span class="setup-brand">
+        <img src="./assets/icon.svg" alt="" />
+        卷毛 · 提取文案引导
       </span>
       <span id="setupProgress" class="setup-progress" aria-live="polite">
         <span class="setup-ticks" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -223,21 +570,22 @@
     </header>
 
     <section class="setup-screen" data-setup-step="1">
-      <h2 tabindex="-1">我是张导写的免费工具</h2>
-      <p class="setup-copy">语音识别由第三方提供，点下面的按钮，注册后就能领取免费额度。</p>
+      <h2 tabindex="-1">我是卷毛写的免费工具</h2>
+      <p class="setup-copy">语音转文字由第三方服务（ALAPI）提供，点下面的按钮，注册后就能领 <strong>10 次免费额度</strong>。</p>
       <p class="setup-disclosure"><strong>我与这家公司没有任何合作关系！</strong></p>
       <div class="setup-actions">
-        <a class="hw-btn setup-external" href="https://www.alapi.cn/api/109/introduction" target="_blank" rel="noopener noreferrer">免费领取Token <span aria-hidden="true">↗</span></a>
+        <a class="hw-btn setup-external" href="https://www.alapi.cn/api/109/introduction" target="_blank" rel="noopener noreferrer">免费领取文案 Token <span aria-hidden="true">↗</span></a>
         <button type="button" class="setup-next" data-setup-to="2">领取好了，下一步 <span aria-hidden="true">→</span></button>
+        <button type="button" class="setup-back" data-copy-close="1">先逛逛，稍后再配</button>
       </div>
     </section>
 
     <section class="setup-screen hidden" data-setup-step="2">
-      <h2 tabindex="-1">接下来，复制你的 Token</h2>
-      <p class="setup-copy">已有 Token，直接复制。</p>
-      <p class="setup-copy">没有就点<span class="setup-button-name">「创建token」</span>，保持默认设置，点<span class="setup-button-name">「确定」</span>后复制。</p>
+      <h2 tabindex="-1">接下来，复制你的文案 Token</h2>
+      <p class="setup-copy">已有 Token，直接复制。没有就点<span class="setup-button-name">「创建token」</span>，保持默认设置，点<span class="setup-button-name">「确定」</span>后复制。</p>
+      <p class="setup-copy">注意：这是<strong>提取文案专用 Token</strong>，跟下载视频的 SnapAny Key 不是同一个。</p>
       <div class="setup-actions">
-        <a class="hw-btn setup-external" href="https://www.alapi.cn/dashboard/data/token" target="_blank" rel="noopener noreferrer">打开 Token 页面 <span aria-hidden="true">↗</span></a>
+        <a class="hw-btn setup-external" href="https://www.alapi.cn/dashboard/data/token" target="_blank" rel="noopener noreferrer">打开 ALAPI Token 页面 <span aria-hidden="true">↗</span></a>
         <div class="setup-secondary">
           <button type="button" class="setup-back" data-setup-to="1">上一步</button>
           <button type="button" class="setup-next" data-setup-to="3">复制好了，下一步 <span aria-hidden="true">→</span></button>
@@ -246,48 +594,104 @@
     </section>
 
     <section class="setup-screen hidden" data-setup-step="3">
-      <h2 tabindex="-1">粘贴到这里，就配好了</h2>
-      <p class="setup-copy">把复制好的 Token 粘贴到下面。</p>
-      <p class="setup-copy">这个浏览器会记住，下次打开直接用。</p>
+      <h2 tabindex="-1">粘贴到这里，马上开始提文案</h2>
+      <p class="setup-copy">把复制好的 ALAPI Token 粘贴到下面。这个浏览器会记住，下次打开直接用。</p>
       <form id="setupForm" class="setup-actions">
-        <input id="setupTokenInput" class="field-input" type="password" placeholder="粘贴你的 Token" aria-label="粘贴你的 Token" autocomplete="off" spellcheck="false" required />
+        <input id="setupTokenInput" class="field-input mono" type="password" placeholder="粘贴你的 ALAPI Token" aria-label="粘贴你的 ALAPI Token" autocomplete="off" spellcheck="false" required />
         <p id="setupSaveError" class="setup-save-error hidden" role="alert"></p>
-        <button type="submit" class="btn-orange setup-save">保存，开始使用</button>
+        <button type="submit" class="btn-orange setup-save">保存，开始提文案</button>
         <button type="button" class="setup-back" data-setup-to="2">上一步</button>
       </form>
     </section>
   </dialog>
 
-  <!-- 设置弹窗（随时修改/清空 Token） -->
+  <!-- 礼貌要星弹窗（累计成功 3 次后触发一次） -->
+  <dialog id="starDialog" class="setup-dialog star-dialog" aria-label="支持开源项目">
+    <header class="setup-header">
+      <span class="setup-brand">
+        <img src="./assets/icon.svg" alt="" />
+        卷毛 · 视频探针
+      </span>
+      <span class="setup-progress">免费开源项目</span>
+    </header>
+    <div class="setup-screen">
+      <h2>已经顺利用了 3 次啦！</h2>
+      <p class="setup-copy">这个工具不收一分钱、也没有广告。如果确实帮到你，去 GitHub 给仓库点一颗 <strong>★ Star</strong>，就是对卷毛最大的支持。</p>
+      <p class="setup-copy muted-note">点星需要登录 GitHub（支持用 Google 或 Apple 账号一键登录）。没有账号也没关系，完全不影响继续免费使用。</p>
+      <div class="setup-actions">
+        <a id="starDialogGoBtn" class="btn-orange setup-save" href="https://github.com/zongyejohnson/video-probe" target="_blank" rel="noopener noreferrer">去 GitHub 点颗 ★ Star ↗</a>
+        <button type="button" id="starDialogDismissBtn" class="setup-back">以后再说（不再提醒）</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 设置弹窗（双凭证独立管理 + 高级选项） -->
   <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
     <div class="modal-panel chassis-card">
       <div class="modal-head">
         <div>
-          <h3 id="settingsModalTitle">接口与本地设置</h3>
-          <p class="modal-sub">Token 是你自己的使用凭证，在这台设备填一次即可。· v1.0.6</p>
+          <h3 id="settingsModalTitle">双通道凭证与本地设置</h3>
+          <p class="modal-sub">两个功能分别用不同凭证，填一次即可保存在本机。· v2.0.0</p>
         </div>
         <button type="button" id="closeSettingsBtn" class="close-btn" aria-label="关闭设置">✕</button>
       </div>
 
       <div class="modal-body">
-        <details id="tokenGuide" class="guide-details token-guide">
-          <summary id="tokenGuideSummary">没有 Token？跟着这两步领好，再填到下方</summary>
-          <ol class="setup-steps">
-            <li>
-              <strong>领免费额度</strong>
-              <p>语音识别由第三方提供，注册后就能领取免费额度。</p>
-              <a class="hw-btn hw-btn-sm setup-link" href="https://www.alapi.cn/api/109/introduction" target="_blank" rel="noopener noreferrer">免费领取Token ↗</a>
-            </li>
-            <li>
-              <strong>复制自己的 Token</strong>
-              <a class="hw-btn hw-btn-sm setup-link" href="https://www.alapi.cn/dashboard/data/token" target="_blank" rel="noopener noreferrer">打开 Token 管理页 ↗</a>
-              <p>已有 Token，直接复制。没有就点「创建token」，保持默认设置，点「确定」后复制。</p>
-            </li>
-          </ol>
-        </details>
+        <!-- 凭证 1：下载视频 (SnapAny) -->
+        <div class="cred-card">
+          <div class="cred-card-head">
+            <strong>① 下载视频 Key（SnapAny）</strong>
+            <span id="snapanyCredBadge" class="cred-badge">未配置</span>
+          </div>
+          <details id="snapanyGuide" class="guide-details token-guide">
+            <summary>没有下载 Key？点此免费领 50 次（不绑卡）</summary>
+            <ol class="setup-steps">
+              <li>
+                <strong>注册并领 50 积分</strong>
+                <p>我是卷毛写的免费工具，与 SnapAny 无任何合作关系。</p>
+                <a class="hw-btn hw-btn-sm setup-link" href="https://platform.snapany.com" target="_blank" rel="noopener noreferrer">打开 SnapAny 控制台 ↗</a>
+              </li>
+              <li>
+                <strong>复制 <code class="mono">sk_snapany_</code> 开头的 Key</strong>
+                <p>在控制台「API Keys」新建并复制，填到下方保存即可。</p>
+              </li>
+            </ol>
+          </details>
+          <div class="token-input-wrap">
+            <input
+              type="password"
+              id="snapanyKeyInput"
+              class="field-input mono"
+              placeholder="粘贴 sk_snapany_ 开头的 Key"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="button" id="pasteSnapanyBtn" class="chip-btn">粘贴</button>
+            <button type="button" id="toggleSnapanyVisBtn" class="chip-btn">显示</button>
+            <button type="button" id="clearSnapanyBtn" class="chip-btn danger-chip">清除</button>
+          </div>
+        </div>
 
-        <div class="field-group">
-          <label for="tokenInput" class="field-label">最后，把 Token 粘贴到这里</label>
+        <!-- 凭证 2：提取文案 (ALAPI) -->
+        <div class="cred-card">
+          <div class="cred-card-head">
+            <strong>② 提取文案 Token（ALAPI）</strong>
+            <span id="alapiCredBadge" class="cred-badge">未配置</span>
+          </div>
+          <details id="tokenGuide" class="guide-details token-guide">
+            <summary id="tokenGuideSummary">没有文案 Token？点此免费领 10 次</summary>
+            <ol class="setup-steps">
+              <li>
+                <strong>领免费额度</strong>
+                <p>语音识别由第三方提供，与卷毛无任何合作关系。</p>
+                <a class="hw-btn hw-btn-sm setup-link" href="https://www.alapi.cn/api/109/introduction" target="_blank" rel="noopener noreferrer">免费领取文案 Token ↗</a>
+              </li>
+              <li>
+                <strong>复制自己的 Token</strong>
+                <a class="hw-btn hw-btn-sm setup-link" href="https://www.alapi.cn/dashboard/data/token" target="_blank" rel="noopener noreferrer">打开 Token 管理页 ↗</a>
+              </li>
+            </ol>
+          </details>
           <div class="token-input-wrap">
             <input
               type="password"
@@ -298,50 +702,58 @@
               spellcheck="false"
             />
             <button type="button" id="pasteTokenBtn" class="chip-btn">粘贴</button>
-            <button type="button" id="toggleTokenVisBtn" class="chip-btn" aria-label="显示或隐藏 Token">显示</button>
+            <button type="button" id="toggleTokenVisBtn" class="chip-btn">显示</button>
+            <button type="button" id="clearTokenBtn" class="chip-btn danger-chip">清除</button>
           </div>
-          <p class="muted-note">已有 Token 可直接填写；还没领试用额度，请先完成上面的第 1 步。</p>
         </div>
 
         <details class="guide-details">
-          <summary>高级选项（接口地址 / 超时 / 后续 AI 扩展）</summary>
+          <summary>高级选项（云函数中转 / 接口网关 / 超时）</summary>
           <div class="advanced-fields">
             <div class="field-group">
-              <label for="xhsResolverInput" class="field-label">小红书标清解析地址（可选）</label>
+              <label for="snapanyProxyInput" class="field-label">视频解析中转地址（留空自动匹配默认）</label>
+              <input
+                type="url"
+                id="snapanyProxyInput"
+                class="field-input mono"
+                placeholder="本地自动走 /api/proxy，线上走默认云函数"
+              />
+            </div>
+            <div class="field-group">
+              <label for="xhsResolverInput" class="field-label">小红书标清解析地址（文案超 250MB 兜底）</label>
               <input
                 type="url"
                 id="xhsResolverInput"
                 class="field-input mono"
-                placeholder="已内置默认解析通道（留空自动使用默认）"
+                placeholder="已内置默认解析通道"
               />
             </div>
             <div class="field-group">
-              <label for="apiBaseInput" class="field-label">接口网关地址</label>
+              <label for="apiBaseInput" class="field-label">ALAPI 网关地址</label>
               <input type="url" id="apiBaseInput" class="field-input mono" placeholder="https://v3.alapi.cn" />
             </div>
             <div class="field-group">
-              <label for="timeoutInput" class="field-label">单次提取超时（秒）</label>
+              <label for="timeoutInput" class="field-label">文案提取超时（秒）</label>
               <input type="number" id="timeoutInput" class="field-input mono" min="30" max="600" step="10" />
             </div>
-            <p class="muted-note">后续版本可在此处扩展大模型 API Key，实现一键摘要、金句提炼与脚本仿写。</p>
           </div>
         </details>
 
         <div class="privacy-pill">
           <span>🔒</span>
-          <span>Token 保存在本机，提取时只发给你设置的接口服务（默认 ALAPI）；不分享给其他使用者。</span>
+          <span>密钥只保存在你的浏览器本地；中转云函数仅无状态转发解析，不记录任何密钥。</span>
         </div>
       </div>
 
       <div class="modal-foot">
-        <button type="button" id="clearTokenBtn" class="hw-btn danger-text">清除 Token</button>
-        <button type="button" id="saveSettingsBtn" class="btn-orange">保存，开始提取</button>
+        <button type="button" id="cancelSettingsBtn" class="hw-btn">取消</button>
+        <button type="button" id="saveSettingsBtn" class="btn-orange">保存设置</button>
       </div>
     </div>
   </div>
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=1.0.4"></script>
+  <script type="module" src="./js/app.js?v=2.0.1"></script>
 </body>
 </html>

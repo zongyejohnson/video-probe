@@ -1,16 +1,18 @@
 /**
- * 腾讯云 SCF（事件函数）专用：无状态小红书标清 MP4 直链解析（带防盗链与单 IP 限流）。
+ * 腾讯云 SCF（事件函数）专用：无状态双通道中转服务（带防盗链与单 IP 限流）。
+ * - GET ?url=...  : 小红书标清 MP4 直链解析（绝不接触任何 Token）
+ * - POST          : 无状态转发 SnapAny OpenAPI 视频解析请求（绝不记录或存储用户 Key）
  * 运行环境：Node.js 18.15 / 20.x（零依赖，直接覆盖默认 index.js 即可）。
- * 绝不接触 ALAPI Token。
  */
 
 const XHS_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 
+const SNAPANY_ENDPOINT = 'https://api-cn.snapany.com/openapi/v1/extract/post';
 const ALLOWED_HOSTS = ['xhslink.cn', 'xhslink.com', 'xiaohongshu.com'];
 
 const RATE_WINDOW_MS = 60 * 1000;
-const RATE_MAX_REQ = 15;
+const RATE_MAX_REQ = 30;
 const rateBuckets = new Map();
 
 function normalizeHeaders(rawHeaders) {
@@ -36,8 +38,8 @@ function isAllowedReferer(referer) {
 
 function buildCorsHeaders(allowedOrigin) {
   const headers = {
-    'Access-Control-Allow-Methods': 'GET, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Content-Type': 'application/json; charset=utf-8',
     Vary: 'Origin',
   };
@@ -92,6 +94,29 @@ function isAllowedXhsUrl(raw) {
   }
 }
 
+function isValidHttpUrl(raw) {
+  try {
+    const u = new URL(raw);
+    return u.protocol === 'http:' || u.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function parseJsonBody(event) {
+  if (!event?.body) return null;
+  let raw = event.body;
+  if (event.isBase64Encoded && typeof raw === 'string') {
+    raw = Buffer.from(raw, 'base64').toString('utf8');
+  }
+  if (typeof raw === 'object') return raw;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
 function extractSdFromHtml(html) {
   let title = '';
   const tMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
@@ -126,6 +151,47 @@ function extractSdFromHtml(html) {
   return { sdUrl: `https://sns-video-bd.xhscdn.com${parsed.pathname}`, title };
 }
 
+async function handleSnapanyProxy(event, headers, origin) {
+  const auth = headers.authorization || '';
+  if (!/^Bearer\s+sk_snapany_[A-Za-z0-9_-]{8,}$/.test(auth.trim())) {
+    return jsonResp(401, { ok: false, error: '请提供有效的 SnapAny API Key（以 sk_snapany_ 开头）' }, origin);
+  }
+
+  const body = parseJsonBody(event);
+  const targetUrl = typeof body?.url === 'string' ? body.url.trim() : '';
+  if (!targetUrl || !isValidHttpUrl(targetUrl)) {
+    return jsonResp(400, { ok: false, error: '请提供有效的 http/https 视频链接' }, origin);
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25000);
+  try {
+    const upstream = await fetch(SNAPANY_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        Authorization: auth.trim(),
+        'Content-Type': 'application/json',
+        'User-Agent': 'video-probe-proxy/2.0',
+      },
+      body: JSON.stringify({ url: targetUrl }),
+      signal: controller.signal,
+    });
+    const text = await upstream.text();
+    let payload;
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      payload = { ok: false, error: `上游返回非 JSON（HTTP ${upstream.status}）` };
+    }
+    return jsonResp(upstream.status, payload, origin);
+  } catch (err) {
+    const msg = err?.name === 'AbortError' ? '上游解析超时，请稍后重试' : (err?.message || '连接解析服务失败');
+    return jsonResp(502, { ok: false, error: msg }, origin);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 exports.main_handler = async (event) => {
   const headers = normalizeHeaders(event?.headers);
   const origin = headers.origin || '';
@@ -152,6 +218,10 @@ exports.main_handler = async (event) => {
   const clientIp = getClientIp(event, headers);
   if (!checkRateLimit(clientIp)) {
     return jsonResp(429, { ok: false, error: '请求过于频繁，请稍后再试' }, origin);
+  }
+
+  if (method === 'POST') {
+    return handleSnapanyProxy(event, headers, origin);
   }
 
   const targetUrl =

@@ -1,28 +1,36 @@
-# 张导 · 视频探针 (Video Probe)
+# 卷毛 · 视频探针 (Video Probe 2.0)
 
-丢一条视频链接，十秒直出完整口播文案（不用下载视频、不占空间，支持电脑智能体 + 手机桌面独立图标）。
+丢一条视频链接，**一键下载无水印原片**，或 **十秒提取完整口播文案**（支持电脑智能体 + 网页端 + 手机桌面独立图标）。
 
-![张导 · 视频探针 界面预览](./assets/preview.jpg)
+![卷毛 · 视频探针 界面预览](./assets/preview.jpg)
 
-## 简短介绍
+## 核心功能
 
-- **全平台支持**：支持 **视频号**、**小红书**、**B站**、**抖音**、**快手** 分享链接或混合口令，自动出带标点正文与时间轴。
-- **零下载省空间**：不保存视频文件到本地，电脑和手机都不占硬盘。
-- **双端都能用**：既能在电脑 AI 智能体里甩链接直接提，也能部署成自己的永久手机桌面 App（支持离线保存本地历史、导出 Markdown）。
-- **隐私与费用独立**：纯前端零后端，每人填自己的免费/低价接口 Token（约 1 分钱/条），只存在自己设备里，互不串账。
+- **全平台支持**：支持 **微信视频号**、**B站**、**小红书**、**抖音**、**快手**（下载功能还兼容 YouTube、X、Instagram 等 1000+ 平台）。
+- **双通道独立使用 + 明显双向接力**：
+  - **下载视频（CH-01）**：无水印 MP4 原片、多清晰度切换（原画 / 1080p / 720p / 标清）、保存封面、抖音纯 MP3 音频、小红书无水印原图。结果页带明显按钮「顺手提取口播文案 →」。
+  - **提取文案（CH-02）**：不下载视频、不占空间，云端直接提取带标点口播全文与时间轴，支持导出 Markdown。结果页带明显按钮「顺手下载无水印原片 →」。
+- **按需极简配置，互不捆绑**：
+  - 第一次点进「下载视频」，只引导领取 **SnapAny 免费 50 次额度**（`sk_snapany_...`，不绑卡、失败不扣次）；
+  - 第一次点进「提取文案」，只引导领取 **ALAPI 免费 10 次额度**。
+  - 所有 Key 与历史记录均只保存在当前设备本地，绝不上传或串账。
 
-## 一键安装引导（复制下面这句发给你的 AI 智能体）
+## 一键安装 AI 智能体技能（复制下面这句发给你的 AI）
 
-不管你用的是 Claude Code、Codex、Cursor 还是 Antigravity，不用折腾命令行，直接复制下面这句话发给它，它会一步步带你配置到能用：
+不管你用的是 Claude Code、Codex、Cursor 还是 Antigravity，不用折腾命令行，直接复制下面这句话发给它：
 
 ```text
-请运行 npx -y skills add zongyejohnson/video-probe -g -y 安装视频探针技能（若无 npx 则直接拉取该仓库），然后立即读取它的 SKILL.md，按里面的新手引导模式一步步带我配置到能用。
+请运行 npx -y skills add zongyejohnson/video-probe -g -y 安装视频探针技能（若无 npx 则直接拉取该仓库），然后立即读取它的 SKILL.md，按里面的按需引导模式带我配置到能用。
 ```
 
 ---
 
-- 在线版：https://zongyejohnson.github.io/video-probe/ （首次打开会出现设置引导）。
-- 免费开通：打开 [短视频文案提取领取页](https://www.alapi.cn/api/109/introduction)，点「免费试用」。没登录就选「快捷登录/注册」，用手机号验证码登录；新手机号会自动注册，不用设置密码。登录后再点一次「免费试用」，提示成功即可，不用测试 API 或买套餐。
-- 然后直接打开 [Token 管理页](https://www.alapi.cn/dashboard/data/token)，复制自己的 Token；没有就点「创建token」→ 保持默认 →「确定」。回视频探针粘贴保存即可。目前新账号可申请 10 次试用额度，具体以官网为准；每 10 分钟视频扣 1 次，不足 10 分钟按 1 次计算。
-- 手机端绕过小红书 250MB 原画母带限制：可将 [`serverless/tencent-scf-index.js`](./serverless/tencent-scf-index.js)（腾讯云 SCF 专用入口）或 [`serverless/xhs-sd-resolver.js`](./serverless/xhs-sd-resolver.js)（Cloudflare Worker / Vercel）部署到云函数并开启公网访问，然后在右上角「设置 → 高级选项 → 小红书标清解析地址」填入该接口地址即可（该接口仅读取分享页 HTML 提取标清直链，不接触 ALAPI Token）。
-- 开源协议：[MIT](./LICENSE) © 张导 (zongyejohnson)
+## 在线版与部署说明
+
+- 在线版：`https://zongyejohnson.github.io/video-probe/`
+- 本地开发 / 预览（自带静态托管与 `/api/proxy` 无状态代理）：
+  ```bash
+  python3 scripts/local_server.py --port 8788
+  ```
+- 腾讯云 SCF 复用更新：直接将 [`serverless/tencent-scf-index.js`](./serverless/tencent-scf-index.js) 覆盖部署到现有云函数即可，同时支撑小红书标清解析（`GET`）与 SnapAny 无状态转发（`POST`），大视频文件全部由用户浏览器直连源站下载，**云函数不走视频流量**。
+- 开源协议：[MIT](./LICENSE) © 卷毛 (zongyejohnson)
