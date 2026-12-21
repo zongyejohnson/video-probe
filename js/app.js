@@ -36,7 +36,10 @@ const requestedTaskId = new URLSearchParams(window.location.search).get('task_id
 
 const els = {
   brandHomeBtn: $('brandHomeBtn'),
+  navStarBtn: $('navStarBtn'),
   starCountBadge: $('starCountBadge'),
+  hubSupportBtn: $('hubSupportBtn'),
+  hubSupportDesc: $('hubSupportDesc'),
   navHistoryBtn: $('navHistoryBtn'),
   navSettingsBtn: $('navSettingsBtn'),
   historyCountBadge: $('historyCountBadge'),
@@ -94,6 +97,7 @@ const els = {
   downloadCoverBtn: $('downloadCoverBtn'),
   downloadAudioBtn: $('downloadAudioBtn'),
   openDirectLinkBtn: $('openDirectLinkBtn'),
+  reparseVideoBtn: $('reparseVideoBtn'),
   imageGallerySection: $('imageGallerySection'),
   imageGalleryGrid: $('imageGalleryGrid'),
   relayToCopyBtn: $('relayToCopyBtn'),
@@ -133,6 +137,7 @@ const els = {
   tabPlainBtn: $('tabPlainBtn'),
   tabTimelineBtn: $('tabTimelineBtn'),
   exportMdBtn: $('exportMdBtn'),
+  reextractCopyBtn: $('reextractCopyBtn'),
   plainContentPane: $('plainContentPane'),
   timelineContentPane: $('timelineContentPane'),
   relayToVideoBtn: $('relayToVideoBtn'),
@@ -156,6 +161,7 @@ const els = {
   setupSaveError: $('setupSaveError'),
 
   starDialog: $('starDialog'),
+  starDialogTitle: $('starDialogTitle'),
   starDialogGoBtn: $('starDialogGoBtn'),
   starDialogDismissBtn: $('starDialogDismissBtn'),
 
@@ -400,13 +406,24 @@ function saveCopySetupToken(event) {
 
 /* ==================== 累计成功 3 次礼貌要星 ==================== */
 
+function openStarSupportDialog(mode = 'manual') {
+  if (mode === 'milestone') {
+    els.starDialogTitle.textContent = '已经顺利用了 3 次啦！';
+    els.starDialogDismissBtn.textContent = '下次再说（不再主动打扰）';
+  } else {
+    els.starDialogTitle.textContent = '谢谢你想支持卷毛！';
+    els.starDialogDismissBtn.textContent = '知道了，先回页面';
+  }
+  if (!els.starDialog.open) {
+    els.starDialog.showModal();
+  }
+}
+
 function recordSuccessAndMaybePromptStar() {
   const stats = incrementSuccessCount();
   if (!stats.starPrompted && stats.successCount >= 3) {
     markStarPrompted();
-    if (!els.starDialog.open) {
-      els.starDialog.showModal();
-    }
+    openStarSupportDialog('milestone');
   }
 }
 
@@ -416,8 +433,12 @@ async function fetchRepoStarCount() {
     if (!resp.ok) return;
     const data = await resp.json();
     if (Number.isFinite(Number(data?.stargazers_count))) {
-      els.starCountBadge.textContent = String(data.stargazers_count);
+      const count = String(data.stargazers_count);
+      els.starCountBadge.textContent = count;
       els.starCountBadge.classList.remove('hidden');
+      if (els.hubSupportDesc) {
+        els.hubSupportDesc.textContent = `如果帮到你了，花 10 秒点颗星支持一下（已有 ${count} 位朋友点亮）。`;
+      }
     }
   } catch {
     // 静默忽略网络错误
@@ -701,7 +722,66 @@ function openVideoResultView(record) {
   switchView('videoResult');
 }
 
-async function handleVideoExtract() {
+const VIDEO_CACHE_TTL_MS = 15 * 60 * 1000;
+const TRACKING_QUERY_PARAMS = new Set([
+  'vd_source',
+  'spm_id_from',
+  'share_source',
+  'share_medium',
+  'share_plat',
+  'share_session_id',
+  'share_tag',
+  'timestamp',
+  'unique_k',
+  'trackid',
+  'is_from_webapp',
+  'sender_device',
+  'xsec_source',
+]);
+
+function normalizeCompareUrl(raw) {
+  const extracted = parseShareInput(raw)?.url || String(raw || '').trim();
+  if (!extracted) return '';
+  try {
+    const u = new URL(extracted);
+    u.hostname = u.hostname.toLowerCase();
+    u.hash = '';
+    for (const key of [...u.searchParams.keys()]) {
+      const lower = key.toLowerCase();
+      if (TRACKING_QUERY_PARAMS.has(lower) || lower.startsWith('utm_')) {
+        u.searchParams.delete(key);
+      }
+    }
+    u.searchParams.sort();
+    const cleanPath = u.pathname.length > 1 ? u.pathname.replace(/\/+$/, '') : u.pathname;
+    const qs = u.searchParams.toString();
+    return `${u.protocol}//${u.hostname}${cleanPath}${qs ? `?${qs}` : ''}`;
+  } catch {
+    return extracted;
+  }
+}
+
+function findCachedHistoryItem(kind, rawInput, maxAgeMs = 0) {
+  const target = normalizeCompareUrl(rawInput);
+  if (!target) return null;
+  const now = Date.now();
+  return (
+    getHistory().find((item) => {
+      if (!item || item.kind !== kind) return false;
+      if (normalizeCompareUrl(item.sourceUrl) !== target) return false;
+      if (maxAgeMs > 0 && now - (Number(item.createdAt) || 0) >= maxAgeMs) return false;
+      if (kind === 'video') {
+        return (item.videos?.length || item.images?.length || item.audios?.length || 0) > 0;
+      }
+      if (kind === 'copy') {
+        return Boolean(item.text && item.text.trim());
+      }
+      return false;
+    }) || null
+  );
+}
+
+async function handleVideoExtract({ force = false } = {}) {
   const settings = getSettings();
   if (!isValidSnapanyKey(settings.snapanyKey)) {
     openVideoSetupGuide();
@@ -713,6 +793,15 @@ async function handleVideoExtract() {
     showToast('请先粘贴视频链接或分享口令');
     els.videoLinkInput.focus();
     return;
+  }
+
+  if (!force) {
+    const cached = findCachedHistoryItem('video', rawInput, VIDEO_CACHE_TTL_MS);
+    if (cached) {
+      openVideoResultView(cached);
+      showToast('15 分钟内已解析过这条视频，直接复用（未扣积分）');
+      return;
+    }
   }
 
   activeVideoAbort = new AbortController();
@@ -836,7 +925,7 @@ function openCopyResultView(record) {
   switchView('copyResult');
 }
 
-async function handleCopyExtract() {
+async function handleCopyExtract({ force = false } = {}) {
   const settings = getSettings();
   if (!settings.token) {
     openCopySetupGuide();
@@ -848,6 +937,15 @@ async function handleCopyExtract() {
     showToast('请先粘贴视频链接或分享口令');
     els.linkInput.focus();
     return;
+  }
+
+  if (!force) {
+    const cached = findCachedHistoryItem('copy', rawInput, 0);
+    if (cached) {
+      openCopyResultView(cached);
+      showToast('已直接打开本地已存文案，本次未扣积分');
+      return;
+    }
   }
 
   activeCopyAbort = new AbortController();
@@ -1048,7 +1146,11 @@ function bindEvents() {
   els.setupForm.addEventListener('submit', saveCopySetupToken);
   els.setupTokenInput.addEventListener('input', () => els.setupSaveError.classList.add('hidden'));
 
-  // 要星弹窗
+  // 要星支持弹窗（顶部按钮、首页横卡、满 3 次）
+  els.navStarBtn.addEventListener('click', () => openStarSupportDialog('manual'));
+  if (els.hubSupportBtn) {
+    els.hubSupportBtn.addEventListener('click', () => openStarSupportDialog('manual'));
+  }
   els.starDialogDismissBtn.addEventListener('click', () => {
     markStarPrompted();
     els.starDialog.close();
@@ -1160,8 +1262,18 @@ function bindEvents() {
     updateVideoDetection();
     els.videoLinkInput.focus();
   });
-  els.videoExtractBtn.addEventListener('click', handleVideoExtract);
+  els.videoExtractBtn.addEventListener('click', () => handleVideoExtract());
   els.videoCancelBtn.addEventListener('click', () => activeVideoAbort?.abort());
+  if (els.reparseVideoBtn) {
+    els.reparseVideoBtn.addEventListener('click', () => {
+      const url = currentVideoRecord?.sourceUrl || els.videoLinkInput.value.trim();
+      if (!url) return;
+      switchView('video');
+      els.videoLinkInput.value = url;
+      updateVideoDetection();
+      handleVideoExtract({ force: true });
+    });
+  }
 
   els.downloadVideoBtn.addEventListener('click', async () => {
     const videos = currentVideoRecord?.videos || [];
@@ -1225,8 +1337,18 @@ function bindEvents() {
     updateCopyDetection();
     els.linkInput.focus();
   });
-  els.extractBtn.addEventListener('click', handleCopyExtract);
+  els.extractBtn.addEventListener('click', () => handleCopyExtract());
   els.cancelExtractBtn.addEventListener('click', () => activeCopyAbort?.abort());
+  if (els.reextractCopyBtn) {
+    els.reextractCopyBtn.addEventListener('click', () => {
+      const url = currentCopyRecord?.sourceUrl || els.linkInput.value.trim();
+      if (!url) return;
+      switchView('copy');
+      els.linkInput.value = url;
+      updateCopyDetection();
+      handleCopyExtract({ force: true });
+    });
+  }
   els.retryQueryBtn.addEventListener('click', () => {
     if (lastFailedTaskId) handleFreeQueryTask(lastFailedTaskId);
   });

@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
-  <link rel="stylesheet" href="./styles.css?v=2.0.1" />
+  <link rel="stylesheet" href="./styles.css?v=2.0.3" />
 </head>
 <body>
   <div class="bg-dots" aria-hidden="true"></div>
@@ -27,18 +27,16 @@
       </button>
 
       <div class="topbar-actions">
-        <a
-          id="navStarLink"
+        <button
+          type="button"
+          id="navStarBtn"
           class="hw-btn star-btn"
-          href="https://github.com/zongyejohnson/video-probe"
-          target="_blank"
-          rel="noopener noreferrer"
-          title="免费开源，点颗 Star 支持卷毛"
+          title="免费好用，点颗星支持卷毛"
         >
           <span class="star-icon" aria-hidden="true">★</span>
-          <span>Star</span>
+          <span class="star-label">支持</span>
           <span id="starCountBadge" class="count-pill hidden">0</span>
-        </a>
+        </button>
 
         <button type="button" id="navHistoryBtn" class="hw-btn" title="本地历史记录">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -150,9 +148,12 @@
         <div id="recentList" class="recent-list"></div>
       </div>
 
-      <div class="future-slot">
-        <span class="future-tag mono">OPEN SOURCE</span>
-        <span class="future-text">本工具免费开源，视频解析与语音转写均由第三方服务提供。觉得好用，欢迎点右上角 ★ Star 支持卷毛。</span>
+      <div class="support-banner">
+        <div class="support-banner-copy">
+          <strong>♥ 卷毛写的免费工具 · 无广告不收费</strong>
+          <span id="hubSupportDesc">如果帮到你了，花 10 秒点颗星就是最大的鼓励。</span>
+        </div>
+        <button type="button" id="hubSupportBtn" class="btn-support-sm">去点颗星支持 →</button>
       </div>
     </section>
 
@@ -300,29 +301,24 @@
             <span id="downloadVideoBtnText">一键下载当前画质视频</span>
           </button>
 
+          <button type="button" id="relayToCopyBtn" class="btn-relay-accent">
+            <span class="relay-led-orange" aria-hidden="true"></span>
+            <span>顺手提取口播文案</span>
+            <span class="relay-chip">免重粘链接</span>
+            <span class="relay-arrow" aria-hidden="true">→</span>
+          </button>
+
           <div class="secondary-download-row">
             <button type="button" id="downloadCoverBtn" class="hw-btn hidden">保存高清封面</button>
             <button type="button" id="downloadAudioBtn" class="hw-btn hidden">下载纯音频 MP3</button>
             <a id="openDirectLinkBtn" class="hw-btn hidden" href="#" target="_blank" rel="noopener noreferrer">新窗口打开原片 ↗</a>
+            <button type="button" id="reparseVideoBtn" class="hw-btn" title="如遇下载链接过期，点此重新向云端解析">链接失效？重新解析</button>
           </div>
         </div>
 
         <div id="imageGallerySection" class="image-gallery-section hidden">
           <div class="field-label">图文无水印原图（点击单张保存）</div>
           <div id="imageGalleryGrid" class="image-gallery-grid"></div>
-        </div>
-
-        <div class="relay-card">
-          <div class="relay-copy">
-            <span class="relay-badge">顺手接力 · 免重粘链接</span>
-            <strong>顺手也想要这条视频的文字稿？</strong>
-            <span>不用重新复制链接，一键带着当前视频去提取口播文案。</span>
-          </div>
-          <button type="button" id="relayToCopyBtn" class="btn-relay">
-            <span class="relay-led" aria-hidden="true"></span>
-            <span>顺手提取口播文案</span>
-            <span class="relay-arrow" aria-hidden="true">→</span>
-          </button>
         </div>
       </article>
     </section>
@@ -459,23 +455,19 @@
             <button type="button" id="tabTimelineBtn" class="seg-btn" role="tab" aria-selected="false">时间轴</button>
           </div>
           <button type="button" id="exportMdBtn" class="hw-btn">导出 .md</button>
+          <button type="button" id="reextractCopyBtn" class="hw-btn" title="不使用本地缓存，重新向云端提取文案">重新提取</button>
         </div>
 
-        <div id="plainContentPane" class="result-body"></div>
-        <div id="timelineContentPane" class="timeline-body hidden"></div>
-
-        <div class="relay-card">
-          <div class="relay-copy">
-            <span class="relay-badge">顺手接力 · 免重粘链接</span>
-            <strong>觉得这条不错，想把原片也存下来？</strong>
-            <span>不用重新复制链接，一键带着当前链接去下载无水印原片。</span>
-          </div>
-          <button type="button" id="relayToVideoBtn" class="btn-relay">
-            <span class="relay-led" aria-hidden="true"></span>
+        <div class="relay-strip">
+          <span class="relay-strip-text">想把这条视频的原片也存下来？（免重粘链接）</span>
+          <button type="button" id="relayToVideoBtn" class="btn-relay-orange">
             <span>顺手下载无水印原片</span>
             <span class="relay-arrow" aria-hidden="true">→</span>
           </button>
         </div>
+
+        <div id="plainContentPane" class="result-body"></div>
+        <div id="timelineContentPane" class="timeline-body hidden"></div>
       </article>
     </section>
 
@@ -605,23 +597,39 @@
     </section>
   </dialog>
 
-  <!-- 礼貌要星弹窗（累计成功 3 次后触发一次） -->
-  <dialog id="starDialog" class="setup-dialog star-dialog" aria-label="支持开源项目">
+  <!-- 说人话「支持卷毛」2步引导弹窗（主动点击或第 3 次成功触发） -->
+  <dialog id="starDialog" class="setup-dialog star-dialog" aria-label="支持卷毛免费工具">
     <header class="setup-header">
       <span class="setup-brand">
         <img src="./assets/icon.svg" alt="" />
         卷毛 · 视频探针
       </span>
-      <span class="setup-progress">免费开源项目</span>
+      <span class="setup-progress">免费 · 无广告</span>
     </header>
     <div class="setup-screen">
-      <h2>已经顺利用了 3 次啦！</h2>
-      <p class="setup-copy">这个工具不收一分钱、也没有广告。如果确实帮到你，去 GitHub 给仓库点一颗 <strong>★ Star</strong>，就是对卷毛最大的支持。</p>
-      <p class="setup-copy muted-note">点星需要登录 GitHub（支持用 Google 或 Apple 账号一键登录）。没有账号也没关系，完全不影响继续免费使用。</p>
-      <div class="setup-actions">
-        <a id="starDialogGoBtn" class="btn-orange setup-save" href="https://github.com/zongyejohnson/video-probe" target="_blank" rel="noopener noreferrer">去 GitHub 点颗 ★ Star ↗</a>
-        <button type="button" id="starDialogDismissBtn" class="setup-back">以后再说（不再提醒）</button>
+      <h2 id="starDialogTitle">谢谢你想支持卷毛！</h2>
+      <p class="setup-copy">这个工具免费、没有广告。它放在技术作品站 <strong>GitHub</strong> 上，去点一下右上角那颗 <strong>☆ Star</strong>（就跟点赞/收藏一样），就是对卷毛最大的鼓励。</p>
+
+      <div class="star-guide-box">
+        <div class="star-guide-row">
+          <span class="star-step-num">1</span>
+          <span>点下方按钮打开页面；若没登录，点右上角 <strong>Sign in</strong>，直接用 <strong>Apple / Google 账号</strong> 5 秒即可登录。</span>
+        </div>
+        <div class="star-guide-row">
+          <span class="star-step-num">2</span>
+          <span class="star-step-inline">
+            <span>找到页面右上角这颗按钮，点亮它就搞定：</span>
+            <span class="gh-star-mock" aria-hidden="true">☆ Star</span>
+            <span class="star-point-tip">← 点这颗</span>
+          </span>
+        </div>
       </div>
+
+      <div class="setup-actions">
+        <a id="starDialogGoBtn" class="btn-orange setup-save" href="https://github.com/zongyejohnson/video-probe" target="_blank" rel="noopener noreferrer">打开 GitHub 去点颗 ★ Star ↗</a>
+        <button type="button" id="starDialogDismissBtn" class="setup-back">知道了，先回页面</button>
+      </div>
+      <p class="setup-copy muted-note">没有账号或懒得折腾也没关系，工具照样永久免费用。</p>
     </div>
   </dialog>
 
@@ -754,6 +762,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=2.0.1"></script>
+  <script type="module" src="./js/app.js?v=2.0.3"></script>
 </body>
 </html>
